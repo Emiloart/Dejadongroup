@@ -95,3 +95,54 @@ FlexiSave and Food Package Savings must support two contribution channels while 
 - **Customer visibility:** show contribution date, amount, channel, receipt/reference and resulting ledger-derived balance. Do not expose internal staff notes or privileged audit metadata.
 
 **Implementation status:** the current `SavingsPayment` and `FinanceLedgerEntry` types are Paystack-test-specific, and the current contribution path is provider-verified. There is no staff cash-collection record/action or cash reconciliation workflow yet. The above is a required extension, not a description of functionality already shipped. Live digital collection and all cash collection must remain disabled until the corresponding controls, approved custody/handling procedures and business terms are implemented and authorized.
+## Approved target architecture: PostgreSQL and OCI
+
+The current sections above describe the implementation that exists in this branch: JSON collections, a process-local transaction queue and a redo journal. They are not a description of the approved production target. ADR [0007](../decisions/0007-postgresql-and-oci-deployment.md) approves a pre-production move to PostgreSQL and OCI Frankfurt (`eu-frankfurt-1`). Until that migration is implemented and released, the JSON single-process restrictions remain active.
+
+### Identity boundaries
+
+The target database must retain three distinct identity domains:
+
+| Domain | Identity and session ownership | Entry point |
+| --- | --- | --- |
+| Client | Client profile, credentials, activation tokens and client sessions | Existing client login/dashboard |
+| Partner | Partner profile, credentials, verification challenges and partner sessions | Partner Programme login |
+| Staff | Named staff, credentials, invitations, roles, grants/denials, scopes and staff sessions | `/admin` |
+
+Shared authentication utilities are acceptable; shared account records or interchangeable sessions are not. A client session must not authenticate a partner or staff request. A partner session must not authenticate a client or staff request. Staff accounts are provisioned by authorized administrators and have no public self-registration.
+
+Staff administration remains exclusively under `/admin`. There must be no staff/admin link in the public header, footer, public login choices, client portal or partner portal. The staff route is still internet-reachable: every page, API and mutation must enforce server-side authentication, current account status, permissions, resource scope, session validity and audit requirements. Absence of a public link is not an authorization mechanism.
+
+The current invitation activation route is `/admin-activate`. During the route migration, make the canonical staff activation path part of the `/admin` route family (for example `/admin/activate`); retain the old path only as a temporary compatibility redirect if required. This is a target change, not a claim that the route has already moved.
+
+### Relational domain boundaries
+
+The PostgreSQL schema must model domain ownership and transaction invariants rather than mirror every JSON file as one opaque row. At minimum, the implementation schema must cover:
+
+- client identities, credentials, activation records, sessions, service assignments and service history;
+- partner identities, credentials, email challenges, sessions, tiers/versions, entitlements, promo reservations, registration/upgrade payment records and refunds;
+- staff identities, invitations, sessions, role assignments, grants, denials, client/partner scopes, second-approval settings and bootstrap state;
+- marketplace products, product versions/history, publication state and media metadata;
+- managed content, news, newsletter consent/subscribers, assets and partner resources;
+- support tickets, messages, assignments, status history and internal notes;
+- Agro-Real Estate client records, property/investment/process records, documents and client notes;
+- savings plans, food offers, enrollment/consent snapshots, savings accounts, provider payment intents, one shared append-only contribution ledger, cash collection receipts, cash reconciliation/deposit records, withdrawal requests and fulfillment history;
+- financial operations, approvals, provider refund/transfer observations, audit events and migration metadata.
+
+Use foreign keys and unique constraints for ownership and identity, and indexes for normalized email, session hashes, provider references, account ownership, status/time queries, audit filters and reconciliation queues. Use JSONB only for bounded provider snapshots, frozen terms and flexible metadata; it must not replace relational identity, money or ownership fields.
+
+### Financial transaction boundaries
+
+Provider calls remain outside open SQL transactions. Persist an intent or execution claim, call the provider, independently verify the result, then commit the verified state and ledger/audit effects in a database transaction. Reconcile ambiguous outcomes before retrying.
+
+A verified digital savings receipt and a confirmed staff cash collection both post to the same savings ledger, but their source records remain distinguishable. Unique provider references/transaction IDs and cash receipt/idempotency keys prevent duplicate credits. Confirmed ledger entries are not edited or deleted; reversals use linked compensating entries. Cash reconciliation must separately account for cash physically held and later deposits. A staff-recorded cash receipt is not proof of bank settlement.
+
+Money remains integer kobo with an explicit currency code. Database constraints and transaction locking must protect target caps, one-open-account rules, payment replay, cash receipt uniqueness, withdrawal reservations and approval separation. The existing partner programme financial records remain a separate domain from savings ledger accounting.
+
+### Runtime and storage boundaries
+
+PostgreSQL becomes authoritative for transactional data. Binary media and private documents move to private object storage after the exact OCI regional service is verified. Store object keys and metadata in PostgreSQL; do not expose private document buckets through public static URLs. The runtime must use a least-privilege application database role, separate migration/operations roles, TLS and private network access.
+
+The first deployment remains a modular monolith. Before adding replicas, replace process-local rate limiting, job claims, scheduled reconciliation coordination, caches or other in-memory state with shared/atomic mechanisms. PostgreSQL alone does not make those components replica-safe.
+
+The exact schema, region/service gates, backup and restore requirements, migration phases and data-protection review are specified in [ADR 0007](../decisions/0007-postgresql-and-oci-deployment.md).
