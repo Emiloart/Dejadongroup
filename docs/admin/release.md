@@ -195,3 +195,10 @@ The public migration CLI `node scripts/migrate-admin.cjs` ran twice with an isol
 Browser QA uses the existing external Playwright/Chromium installation and isolated temporary accounts/catalogue, with local screenshots outside tracked source. Client overview, Agro, FlexiSave, Food Package Savings and Profile were checked at 375px and 1440px without page overflow. The package review/consent/submission flow, staff activation and subsequent customer display were exercised. The admin savings workspace/client selection and configuration forms were also checked at both widths. The complete browser run reported no page errors. No browser dependency, real service credential, real charge, email, payout or production fixture was added.
 
 Documentation extended: `README.md`, `.env.example`, `docs/website-and-portals.md` and the existing `docs/admin/{audit,architecture,financial-workflows,operations,release}.md`. Hosted CI/deployment results are separate from these local checks. The unrelated existing `NUL`, `scripts/__pycache__/` and `tsconfig.tsbuildinfo` remain excluded.
+
+
+## Dual-channel savings collection readiness
+
+The required customer experience is a unified savings account funded by verified bank transfer or staff-recorded cash. Both must post to the same append-only ledger and appear in the customer's contribution history with channel and reference. Digital contributions update after authoritative provider verification; cash contributions update after an authorized De Jadon staff member records and confirms the cash actually received.
+
+This is **not yet implemented as a complete production feature**. Current savings payment and ledger types are Paystack-test-specific; there is no cash collection entry flow, cash-specific permission model, customer cash receipt or physical-cash reconciliation. Live savings collection remains disabled. Do not mark FlexiSave or Food Package Savings collection as production-ready until both channels and their operational controls are implemented, tested and approved.
