@@ -33,7 +33,7 @@ Use HTTPS, **one application process**, and a restricted persistent writable `DE
 
 Partner email verification uses Resend. NGN registration, upgrades and immediate ₦100 verification-fee refund requests use Paystack. Configure credentials, webhook and reconciliation scheduler as described in the runbook. Missing provider configuration fails closed.
 
-Marketplace checkout/orders, quantity inventory, shipping, commission accounting and client payout execution are unavailable. Client balances are explicitly manual; withdrawal approval never claims that money was transferred.
+Marketplace checkout/orders, quantity inventory, shipping, partner commission accounting and client payout execution are unavailable. Legacy Agro client balances remain explicit manual records; savings balances are derived from the savings ledger. Savings withdrawal approval never claims that money was transferred.
 
 ## Verification
 
@@ -54,4 +54,4 @@ Integration suites use isolated temporary data and test-only provider intercepti
 
 Client accounts now support staff-assigned Agro-Real Estate, FlexiSave and Food Package Savings through the existing token activation and dashboard. `/admin/savings` manages approved plan/offer configuration, representative enrollment, review and actual fulfillment. Migration 3 preserves existing Agro access without changing client credentials or sessions. See [client service architecture](docs/admin/architecture.md#shared-client-services-and-savings).
 
-**Live savings collection and payouts are disabled.** Only an explicit, isolated Paystack test configuration can create test contributions. No approved savings offers or financial terms are seeded. See [required business decisions](docs/admin/financial-workflows.md#mandatory-real-money-boundary) and run `npm run test:savings` after `npm run build` to verify the new workflows.
+**Live savings collection and withdrawals are disabled.** The current savings payment path supports isolated Paystack test contributions only; manual cash contribution recording is not implemented. The required operating model is dual-channel: verified digital bank-transfer receipts and staff-recorded, confirmed cash collections must post to one append-only savings ledger. No approved savings offers or financial terms are seeded. See [required business decisions](docs/admin/financial-workflows.md#mandatory-real-money-boundary) and run `npm run test:savings` after `npm run build` to verify the new workflows.
