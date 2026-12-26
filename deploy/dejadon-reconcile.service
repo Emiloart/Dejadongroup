@@ -1,0 +1,15 @@
+[Unit]
+Description=Check partner and savings payments
+After=dejadon.service
+
+[Service]
+Type=oneshot
+User=dejadon
+Group=dejadon
+WorkingDirectory=/srv/dejadon/current
+EnvironmentFile=/etc/dejadon/runtime.env
+ExecStart=/usr/bin/node deploy/reconcile.cjs
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes

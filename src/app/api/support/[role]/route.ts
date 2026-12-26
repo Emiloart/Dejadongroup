@@ -20,7 +20,7 @@ export async function POST(request: Request, { params: paramsPromise }: Context)
     const { role } = await paramsPromise;
     const owner = await getSupportOwner(role);
     if (!owner) throw new ContentError("Sign in to your dashboard to contact support.", 401);
-    const denied = supportWriteGuard(request, owner);
+    const denied = await supportWriteGuard(request, owner);
     if (denied) return denied;
     const input = await readSupportBody(request);
     const ticket = await withCurrentSupportOwner(role, owner.id, (current) => createSupportTicket(current, input));

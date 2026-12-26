@@ -1,5 +1,7 @@
 # Department administration release — 29 October 2026
 
+> **Implementation update** · See the [PostgreSQL setup guide](postgres-setup.md) for this branch. References to JSON storage, the previous staff activation URL and missing cash screens describe the earlier release. Production savings remain disabled.
+
 ## Audit findings
 
 The prior application had working product/news/newsletter stores, secure client token activation and verified Paystack/Resend partner registration. It had two environment-based administrator identities, broadly shared ordinary-admin access, nonrevocable signed admin sessions, placeholder sections, editable client financial outcomes and no central accountable audit. Purchased benefits followed mutable tier settings. See [the pre-implementation audit](audit.md).

@@ -1,9 +1,11 @@
+import { hasDatabase, sql, transaction } from "@/lib/database";
+import { readDomain } from "@/lib/repositories";
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { ContentError } from "@/lib/content-api";
 import { processStatuses, withdrawalStatuses, type AdminClient, type ClientDetails, type ClientProcess, type ClientWithdrawal } from "@/lib/client-types";
 import { readCollection, updateCollection } from "@/lib/site-storage";
 
-type ClientRecord = ClientDetails & {
+export type ClientRecord = ClientDetails & {
   tokenHash: string | null;
   tokenExpiresAt: string | null;
   passwordSalt: string | null;
@@ -177,6 +179,11 @@ export async function signInClient(input: Record<string, unknown>) {
 export async function getClientForSession(token: string | undefined) {
   if (!token || token.length > 100) return null;
   const tokenHash = hash(token);
+  if (hasDatabase()) return transaction(async()=>{
+    const session=(await sql().query<{clientId:string}>(`SELECT s."clientId" FROM client_sessions s JOIN clients c ON c.id=s."clientId"
+      WHERE s.hash=$1 AND s."expiresAt">$2 AND c.verified AND c."activatedAt" IS NOT NULL AND coalesce(c."accessStatus",'active')='active'`,[tokenHash,Date.now()])).rows[0];
+    return session ? safeDetails((await readDomain<ClientRecord>("clients",session.clientId))[0]) : null;
+  },true);
   const found = (await readClients()).find((item) => item.verified && (!item.accessStatus || item.accessStatus === "active") && item.activatedAt && item.sessions.some((current) => current.hash === tokenHash && current.expiresAt > Date.now()));
   return found ? safeDetails(found) : null;
 }

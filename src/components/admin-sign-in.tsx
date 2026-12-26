@@ -43,7 +43,7 @@ export function AdminSignIn({ configured }: { configured: boolean }) {
           {error ? <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">{error}</p> : null}
           <button type="submit" disabled={busy} className={authButtonClass}>{busy ? "Signing in…" : "Sign in"}{!busy ? <ArrowRight aria-hidden="true" className="h-4 w-4" /> : null}</button>
         </form> : <p role="status" className="mt-7 rounded-card bg-warm p-4 text-sm leading-6 text-stone-700">Administrator access has not been set up yet. Ask the site owner to finish setting up access.</p>}
-        <Link href="/admin-activate" className="mt-5 flex min-h-11 items-center justify-center text-sm font-semibold text-orange-700 hover:underline">Activate a staff invitation</Link>
+        <Link href="/admin/activate" className="mt-5 flex min-h-11 items-center justify-center text-sm font-semibold text-orange-700 hover:underline">Activate a staff invitation</Link>
         <div className="mt-5 border-t border-ink/10 pt-4"><Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-stone-600 hover:text-orangeAction"><ArrowLeft aria-hidden="true" className="h-4 w-4" />Back to website</Link></div>
         </div>
       </div>

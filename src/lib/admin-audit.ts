@@ -1,3 +1,4 @@
+import { hasDatabase, sql, transaction } from "@/lib/database";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { readCollection, updateCollection, storageTransaction } from "@/lib/site-storage";
@@ -14,13 +15,21 @@ export function redact(value: unknown, depth = 0): unknown {
   return typeof value === "string" ? value.slice(0, 1000) : value;
 }
 export async function appendAudit(event: Partial<Pick<AuditEvent, "actorId" | "outcome" | "correlationId" | "reason" | "before" | "after">> & Pick<AuditEvent, "action" | "resource" | "resourceId">) {
-  return updateCollection<AuditEvent, void>("audit", (items) => {
+  const build = (previousHash: string) => {
     const base = { id: randomUUID(), actorId: event.actorId || context.getStore()?.actorId || "system", action: event.action, resource: event.resource, resourceId: event.resourceId,
       at: new Date().toISOString(), outcome: event.outcome || "success", correlationId: event.correlationId || context.getStore()?.correlationId || randomUUID(), reason: event.reason?.slice(0, 1000) || "",
-      before: redact(event.before), after: redact(event.after), previousHash: items.at(-1)?.hash || "genesis" };
+      before: redact(event.before), after: redact(event.after), previousHash };
     const hash = createHash("sha256").update(JSON.stringify(base)).digest("hex");
-    return { items: [...items, { ...base, hash }], result: undefined };
+    return { ...base, hash };
+  };
+  if (hasDatabase()) return transaction(async () => {
+    const last = await sql().query("SELECT hash FROM audit_events ORDER BY sequence DESC LIMIT 1");
+    const e = build(last.rows[0]?.hash || "genesis");
+    const kind = e.actorId === "anonymous" ? "anonymous" : e.actorId.split(":")[0];
+    await sql().query('INSERT INTO audit_events (id,"actorId","actorKind",action,resource,"resourceId",at,outcome,"correlationId",reason,before,after,"previousHash",hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
+      [e.id,e.actorId,["anonymous","system","client","partner"].includes(kind)?kind:"staff",e.action,e.resource,e.resourceId,e.at,e.outcome,e.correlationId,e.reason,JSON.stringify(e.before),JSON.stringify(e.after),e.previousHash,e.hash]);
   });
+  return updateCollection<AuditEvent, void>("audit", items => ({items:[...items,build(items.at(-1)?.hash || "genesis")],result:undefined}));
 }
 export async function audited<T>(action: string, resource: string, resourceId: string, operation: () => Promise<T>, before?: unknown, reason?: string) {
   return storageTransaction(async () => { const result = await operation();

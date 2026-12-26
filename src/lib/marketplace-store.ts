@@ -1,6 +1,6 @@
 import { readDocument, writeDocument, storageTransaction } from "@/lib/site-storage";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { putObject, getObject } from "@/lib/object-storage";
 import path from "node:path";
 import { marketplaceCategories, marketplaceProducts, type MarketplaceProduct } from "@/lib/marketplace-data";
 
@@ -11,7 +11,6 @@ export class CatalogError extends Error {
 export const maxProductImageBytes = 5 * 1024 * 1024;
 export const marketplaceDataDirectory = () => path.resolve(process.env.DEJADON_DATA_DIR || path.join(process.cwd(), ".data"));
 
-const uploadDirectory = () => path.join(marketplaceDataDirectory(), "uploads");
 
 function defaults(product: MarketplaceProduct): MarketplaceProduct {
   return { description: "", price: null, unit: "", image: null, imageAlt: product.name, status: "published", availability: "on-request", ...product };
@@ -73,8 +72,7 @@ async function saveImage(image: File) {
   const expectedMime = png ? "image/png" : jpeg ? "image/jpeg" : "image/webp";
   if (!extension || image.type !== expectedMime) throw new CatalogError("Upload a valid JPG, PNG or WebP photo.");
   const filename = `${randomUUID()}.${extension}`;
-  await mkdir(uploadDirectory(), { recursive: true });
-  await writeFile(path.join(uploadDirectory(), filename), bytes, { mode: 0o600 });
+  await putObject("uploads/"+filename,bytes,expectedMime,false);
   return `/api/media/${filename}`;
 }
 
@@ -112,7 +110,7 @@ export async function deleteMarketplaceProduct(slug: string) {
 export async function readProductImage(filename: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/.test(filename)) return null;
   try {
-    const bytes = await readFile(path.join(uploadDirectory(), filename));
+    const bytes = await getObject("uploads/"+filename,false);
     const extension = path.extname(filename);
     return { bytes, contentType: extension === ".jpg" ? "image/jpeg" : extension === ".png" ? "image/png" : "image/webp" };
   } catch (error) {

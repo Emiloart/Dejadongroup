@@ -1,3 +1,5 @@
+import { hasDatabase, transaction, sql } from "@/lib/database";
+import { putObject } from "@/lib/object-storage";
 import { appendAudit } from "@/lib/admin-audit";
 import { createHash, randomBytes, randomInt, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { ContentError } from "@/lib/content-api";
@@ -73,13 +75,18 @@ export function activePartner(state: ProgrammeState, record: PartnerRecord) {
 export function tierPreview(tier: PartnerTier): TierPreview {
   return { ...tier, benefits: tier.benefits.map(({ id, title, summary }) => ({ id, title, summary })) };
 }
-export const getPublicPartnerTiers = async () => (await readProgramme()).tiers.filter((tier) => tier.active).sort((a, b) => a.rank - b.rank).map(tierPreview);
-export const getPartnerAccountCount = async () => (await readProgramme()).partners.length;
+export const getPublicPartnerTiers = async () => (hasDatabase() ? await transaction(async()=>(await sql().query<PartnerTier>('SELECT id,name,description,rank,"feeKobo"::float8 AS "feeKobo",active,benefits,"createdAt","updatedAt" FROM partner_tiers WHERE active')).rows,true) : (await readProgramme()).tiers).filter((tier) => tier.active).sort((a, b) => a.rank - b.rank).map(tierPreview);
+export const getPartnerAccountCount = async () => hasDatabase() ? transaction(async()=>Number((await sql().query("SELECT count(*) FROM partners")).rows[0].count),true) : (await readProgramme()).partners.length;
 export async function getSupportPartnerSummaries(ids: string[]) {
   const selected = new Set(ids);
   return (await readProgramme()).partners.filter((partner) => selected.has(partner.id)).map((partner) => ({ id: partner.id, fullName: partner.fullName, email: partner.email }));
 }
 export async function getPartnerView(token: string | undefined): Promise<PartnerView | null> {
+  if (!token || token.length>100) return null;
+  if(hasDatabase()) {
+    const valid=await transaction(async()=>(await sql().query('SELECT 1 FROM partner_sessions WHERE hash=$1 AND "expiresAt">$2',[digest(token),Date.now()])).rowCount,true);
+    if(!valid) return null;
+  }
   const state = await readProgramme(); const partner = findPartner(state, token);
   if (!partner) return null;
   const active = activePartner(state, partner);
@@ -198,7 +205,14 @@ export async function savePartnerProfile(token: string, input: Record<string, un
   const fullName = input.fullName === undefined ? found.fullName : textField(input.fullName, "full name", 120, true);
   const username = input.username === undefined ? found.username : textField(input.username, "username", 20, true).toLowerCase();
   if (!/^[a-z][a-z0-9_]{2,19}$/.test(username)) throw new ContentError("Choose a username of 3–20 lowercase letters, numbers or underscores, starting with a letter.");
-  const photoDataUrl = input.photoDataUrl === undefined ? found.photoDataUrl : profilePhoto(input.photoDataUrl);
+  let photoDataUrl = input.photoDataUrl === undefined || input.photoDataUrl === found.photoDataUrl ? found.photoDataUrl : profilePhoto(input.photoDataUrl);
+  if (hasDatabase() && photoDataUrl.startsWith("data:")) {
+    const [type, encoded]=photoDataUrl.split(";base64,");
+    const mime=type.slice(5);
+    const filename=randomUUID()+"."+mime.split("/")[1];
+    await putObject("avatars/"+filename,Buffer.from(encoded,"base64"),mime,true);
+    photoDataUrl="/api/partner/avatar?key="+filename;
+  }
   return mutateProgramme((current) => {
     const partner = requirePartner(current, token);
     if (partner.passwordHash !== found.passwordHash || !partner.emailVerifiedAt) throw new ContentError("Sign in again to update your profile.", 401);

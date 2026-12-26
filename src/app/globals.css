@@ -61,3 +61,19 @@ h4 {
     scroll-behavior: auto !important;
   }
 }
+
+.admin-workspace { overflow-wrap: anywhere; padding-bottom: env(safe-area-inset-bottom); }
+.admin-workspace :where(input, textarea, button, select, fieldset, label, form, section, article, div) { min-width: 0; }
+.admin-workspace :where(input, textarea, select, button, img) { max-width: 100%; }
+.admin-workspace :where(input, textarea, select, button) { scroll-margin-block: 6rem; }
+.admin-workspace :where(header, aside) :focus-visible { outline-color: white; }
+@media (max-width: 1023px) {
+  .admin-workspace :where(input:not([type=checkbox],[type=radio]), textarea, select) { font-size: 16px; }
+  .admin-workspace :where(button, summary, a, label:has(input[type=checkbox]), label:has(input[type=radio])) { min-height: 44px; }
+  .admin-workspace :where(button, a) { min-width: 44px; white-space: normal; }
+  .admin-workspace nav { flex-wrap: wrap; }
+  .admin-workspace nav > * { max-width: 100%; }
+  .admin-workspace main { padding-bottom: max(4rem, env(safe-area-inset-bottom)); }
+  .admin-workspace h1 { font-size: 1.9rem; line-height: 1.15; }
+  .admin-workspace pre { white-space: pre-wrap; }
+}

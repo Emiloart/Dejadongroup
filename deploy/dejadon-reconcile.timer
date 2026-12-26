@@ -1,0 +1,10 @@
+[Unit]
+Description=De Jadon payment reconciliation
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+Unit=dejadon-reconcile.service
+
+[Install]
+WantedBy=timers.target

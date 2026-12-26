@@ -3,7 +3,7 @@ import { adminCookieName, adminCookieOptions, adminSessionSeconds, isAdminConfig
 import { activateAdmin, authenticateAdmin, revokeAdminSession, AdminError } from "@/lib/admin-store";
 import { currentAdminToken } from "@/lib/admin-auth";
 import { readLimitedBody, RequestBodyTooLarge } from "@/lib/request-body";
-import { consumeAttempt } from "@/lib/attempt-limiter";
+import { checkAttempt } from "@/lib/attempt-limiter";
 
 export const runtime = "nodejs";
 const attempts = new Map<string, { count: number; reset: number }>();
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Refresh the page and try again." }, { status: 403 });
   if (!await isAdminConfigured()) return NextResponse.json({ error: "Administrator access has not been set up yet." }, { status: 503 });
   const key = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const attempt = consumeAttempt(attempts, key, 10, 15 * 60 * 1000);
+  const attempt = await checkAttempt("staff:"+request.method, attempts, key, 10, 15 * 60 * 1000);
   if (!attempt.allowed) return NextResponse.json({ error: "Too many sign-in attempts. Please try again in 15 minutes." }, { status: 429, headers: { "Retry-After": String(Math.ceil((attempt.reset - Date.now()) / 1000)) } });
   let input: unknown;
   try { input = JSON.parse((await readLimitedBody(request, 4096)).toString("utf8")); }
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Refresh the page and try again." }, { status: 403 });
   const key = `activate:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}`;
-  const attempt = consumeAttempt(attempts, key, 10, 15 * 60 * 1000);
+  const attempt = await checkAttempt("staff:"+request.method, attempts, key, 10, 15 * 60 * 1000);
   if (!attempt.allowed) return NextResponse.json({ error: "Too many attempts." }, { status: 429, headers: { "Retry-After": String(Math.ceil((attempt.reset - Date.now()) / 1000)) } });
   try { await activateAdmin(JSON.parse((await readLimitedBody(request, 4096)).toString("utf8"))); return NextResponse.json({ ok: true }); }
   catch (error) { return NextResponse.json({ error: error instanceof AdminError ? error.message : "Check the invitation and try again." }, { status: error instanceof AdminError ? error.status : 400 }); }

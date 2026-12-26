@@ -5,7 +5,7 @@ import { adminCookieOptions, isSameOrigin } from "@/lib/admin-auth";
 import { ContentError } from "@/lib/content-api";
 import { readLimitedBody } from "@/lib/request-body";
 import { getPartnerView, partnerSessionSeconds } from "@/lib/partner-store";
-import { consumeAttempt } from "@/lib/attempt-limiter";
+import { checkAttempt } from "@/lib/attempt-limiter";
 
 export const partnerCookieName = "dejadon-partner";
 export const currentPartnerToken = async () => (await cookies()).get(partnerCookieName)?.value;
@@ -23,10 +23,10 @@ export async function readPartnerBody(request: Request, profile = false): Promis
   } catch { throw new ContentError("Check the form and try again."); }
 }
 const attempts = new Map<string, { count: number; reset: number }>();
-export function partnerWriteGuard(request: Request, scope: string, limit = 20) {
+export async function partnerWriteGuard(request: Request, scope: string, limit = 20) {
   if (!isSameOrigin(request)) return partnerJson({ error: "Refresh the page and try again." }, 403);
   const key = `${scope}:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}`;
-  const attempt = consumeAttempt(attempts, key, limit, 15 * 60 * 1000);
+  const attempt = await checkAttempt("partner:"+scope, attempts, key, limit, 15 * 60 * 1000);
   if (!attempt.allowed) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429, headers: { "Retry-After": String(Math.ceil((attempt.reset - Date.now()) / 1000)), "Cache-Control": "no-store" } });
   return null;
 }

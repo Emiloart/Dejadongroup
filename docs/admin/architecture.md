@@ -1,5 +1,7 @@
 # Department administration
 
+> **Implementation update** · See the [PostgreSQL setup guide](postgres-setup.md) for this branch. References to JSON storage, the previous staff activation URL and missing cash screens describe the earlier release. Production savings remain disabled.
+
 See [the preliminary audit](audit.md) for the actual pre-change implementation. The application retains Next.js route handlers, existing client/partner authentication and the JSON repositories. No second admin authentication provider, database or ORM was introduced.
 
 ## Identity, roles, permissions and scopes

@@ -1,3 +1,4 @@
+import { hasDatabase, readOnlyDeployment } from "@/lib/database";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,6 +15,7 @@ function newAssignment(clientId: string, service: ClientService, actorId: string
   return { id: randomUUID(), clientId, service, status: "enabled", createdAt: event.at, updatedAt: event.at, createdBy: actorId, updatedBy: actorId, history: [event] };
 }
 export async function migrateClientServices() {
+  if (hasDatabase() || readOnlyDeployment()) return { applied: false, backup: null };
   return storageTransaction(async () => {
     if ((await readCollection<{ version: number }>("migrations")).some((item) => item.version === 3)) return { applied: false, backup: null as string | null };
     const directory = dataDirectory(); await mkdir(directory, { recursive: true, mode: 0o700 });

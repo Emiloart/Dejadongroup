@@ -36,7 +36,7 @@ export type SavingsAccount = {
 };
 export type SavingsPayment = {
   id: string; reference: string; clientId: string; accountId: string; amountKobo: number; currency: "NGN"; providerMode: "test";
-  payerEmail: string; transactionId: string | null; checkoutUrl: string | null;
+  channel?: "bank_transfer" | "paystack"; payerEmail: string; transactionId: string | null; checkoutUrl: string | null;
   status: "pending" | "failed" | "cancelled" | "confirmed" | "reversed" | "exception";
   providerStatus: string; receivedKobo: number | null; exception: string; createdAt: string; updatedAt: string; paidAt: string | null;
   refunds?: { id: string; amountKobo: number; status: string }[];
@@ -44,6 +44,7 @@ export type SavingsPayment = {
 /** Shared Finance records: one receipt/allocation per reference; compensating debits retain the receipt. */
 export type FinanceLedgerEntry = {
   id: string; clientId: string; accountId: string; reference: string; kind: "contribution" | "reversal" | "refund";
-  amountKobo: number; direction: "credit" | "debit"; reversesId: string | null; createdAt: string; providerMode: "test";
+  amountKobo: number; direction: "credit" | "debit"; reversesId: string | null; createdAt: string; providerMode: "test" | null;
+  currency: "NGN"; channel: "cash" | "bank_transfer" | "paystack"; actorId: string;
 };
 export const savingsMoney = (kobo: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(kobo / 100);

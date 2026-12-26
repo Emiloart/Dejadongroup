@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkClientAuthRequest, getCurrentClient } from "@/lib/client-auth";
 import { ContentError, contentApiError } from "@/lib/content-api";
-import { consumeAttempt, type AttemptEntry } from "@/lib/attempt-limiter";
+import { checkAttempt, type AttemptEntry } from "@/lib/attempt-limiter";
 import { getCurrentPartnerView, partnerWriteGuard } from "@/lib/partner-api";
 import { RequestBodyTooLarge, readLimitedBody } from "@/lib/request-body";
 import { storageTransaction } from "@/lib/site-storage";
@@ -34,14 +34,14 @@ export function withCurrentSupportOwner<T>(role: string, expectedId: string, ope
 const shared = globalThis as typeof globalThis & { dejadonSupportWriteAttempts?: Map<string, AttemptEntry> };
 const supportAttempts = shared.dejadonSupportWriteAttempts ||= new Map<string, AttemptEntry>();
 
-export function supportWriteGuard(request: Request, owner: SupportOwner) {
-  const standard = owner.role === "client" ? checkClientAuthRequest(request) : partnerWriteGuard(request, "support", 20);
+export async function supportWriteGuard(request: Request, owner: SupportOwner) {
+  const standard = owner.role === "client" ? await checkClientAuthRequest(request) : await partnerWriteGuard(request, "support", 20);
   if (standard) {
     standard.headers.set("Cache-Control", "private, no-store");
     standard.headers.set("Vary", "Cookie");
     return standard;
   }
-  const attempt = consumeAttempt(supportAttempts, `${owner.role}:${owner.id}`, 10, 15 * 60 * 1000);
+  const attempt = await checkAttempt("support", supportAttempts, `${owner.role}:${owner.id}`, 10, 15 * 60 * 1000);
   if (attempt.allowed) return null;
   return NextResponse.json({ error: "Too many support updates. Please try again later." }, {
     status: 429,

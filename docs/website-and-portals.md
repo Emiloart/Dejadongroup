@@ -1,5 +1,7 @@
 # De Jadon Group
 
+> This branch adds a PostgreSQL test workflow for cashier handovers and bank transfers. See [setup and release limits](admin/postgres-setup.md). No live savings or withdrawal service has been enabled.
+
 De Jadon Group is a Nigerian investment and wealth-creation company focused on practical opportunities for individuals, families, businesses and organizations to build and preserve wealth.
 
 The current website presents the group's active public business areas:

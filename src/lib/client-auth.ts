@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { isSameOrigin, adminCookieOptions } from "@/lib/admin-auth";
 import { ContentError } from "@/lib/content-api";
 import { clientSessionSeconds, getClientForSession } from "@/lib/client-store";
-import { consumeAttempt } from "@/lib/attempt-limiter";
+import { checkAttempt } from "@/lib/attempt-limiter";
 import { readLimitedBody } from "@/lib/request-body";
 
 export const clientCookieName = "dejadon-client";
@@ -25,10 +25,10 @@ export function setClientCookie(response: NextResponse, token: string) {
 }
 
 const attempts = new Map<string, { count: number; reset: number }>();
-export function checkClientAuthRequest(request: Request) {
+export async function checkClientAuthRequest(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Refresh the page and try again." }, { status: 403 });
   const key = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const attempt = consumeAttempt(attempts, key, 15, 15 * 60 * 1000);
+  const attempt = await checkAttempt("client:"+new URL(request.url).pathname.split("/").pop(), attempts, key, 15, 15 * 60 * 1000);
   if (!attempt.allowed) return NextResponse.json({ error: "Too many attempts. Please try again in 15 minutes." }, { status: 429 });
   return null;
 }

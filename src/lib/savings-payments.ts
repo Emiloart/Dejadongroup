@@ -1,3 +1,4 @@
+import { ledgerFor, postLedgerEntry } from "@/lib/ledger";
 import { randomUUID } from "node:crypto";
 import { appendAudit } from "@/lib/admin-audit";
 import { AdminError } from "@/lib/admin-store";
@@ -18,27 +19,27 @@ export async function initiateSavingsPayment(clientId: string, accountId: string
     const account = await ownSavingsAccount(clientId, accountId);
     const client = (await readCollection<ClientDetails>("clients")).find((item) => item.id === clientId);
     if (!client?.verified || !client.activatedAt || client.accessStatus && client.accessStatus !== "active" || account.accountStatus !== "active") throw new AdminError("An active, approved account is required.", 409);
-    const totals = savingsTotals(account, await readCollection<FinanceLedgerEntry>("finance-ledger"));
+    const totals = savingsTotals(account, await ledgerFor({accountId}));
     const amountKobo = Math.min(account.plan.contributionKobo, totals.remainingKobo ?? account.plan.contributionKobo);
     if (!amountKobo) throw new AdminError("This plan's target has already been reached.", 409);
     if (amountKobo < 5000) throw new AdminError("This installment is below Paystack's NGN minimum. Contact the team to review the plan.", 409);
     return updateCollection<SavingsPayment, SavingsPayment>("finance-payments", async (items) => {
       if (items.some((item) => item.accountId === accountId && (item.status === "pending" || item.status === "exception"))) throw new AdminError("Check the existing payment before starting another contribution.", 409);
       const now = new Date().toISOString(); const reference = `DJ-SAVE-${randomUUID()}`;
-      const intent: SavingsPayment = { id: randomUUID(), reference, clientId, accountId, amountKobo, currency: "NGN", providerMode: "test", payerEmail: client.email, transactionId: null, checkoutUrl: null, status: "pending", providerStatus: "initializing", receivedKobo: null, exception: "", createdAt: now, updatedAt: now, paidAt: null };
+      const intent: SavingsPayment = { id: randomUUID(), reference, clientId, accountId, amountKobo, currency: "NGN", providerMode: "test", channel: process.env.SAVINGS_BANK_TRANSFER === "test" ? "bank_transfer" : "paystack", payerEmail: client.email, transactionId: null, checkoutUrl: null, status: "pending", providerStatus: "initializing", receivedKobo: null, exception: "", createdAt: now, updatedAt: now, paidAt: null };
       await appendAudit({ actorId: `client:${clientId}`, action: "savings.payment.initiated", resource: "savings-payment", resourceId: reference, after: { accountId, amountKobo, providerMode: "test" } });
       return { items: [...items, intent], result: intent };
     });
   });
   // Persist before contacting the provider. An ambiguous response remains pending for reconciliation.
   const account = await ownSavingsAccount(clientId, accountId);
-  const checkout = await paystack<{ reference: string; authorization_url: string }>("/transaction/initialize", { email: payment.payerEmail, amount: payment.amountKobo, currency: "NGN", reference: payment.reference, callback_url: `${base}/dashboard/client/${servicePaths[account.service]}?reference=${encodeURIComponent(payment.reference)}`, metadata: { accountId, service: account.service } });
+  const checkout = await paystack<{ reference: string; authorization_url: string }>("/transaction/initialize", { email: payment.payerEmail, amount: payment.amountKobo, currency: "NGN", reference: payment.reference, callback_url: `${base}/dashboard/client/${servicePaths[account.service]}?reference=${encodeURIComponent(payment.reference)}`, ...(process.env.SAVINGS_BANK_TRANSFER === "test" ? {channels: ["bank_transfer"]} : {}), metadata: { accountId, service: account.service } });
   let url: URL; try { url = new URL(checkout.authorization_url); } catch { throw new AdminError("Payment initialization could not be confirmed. Check the existing reference.", 502); }
   if (checkout.reference !== payment.reference || url.protocol !== "https:" || url.hostname !== "checkout.paystack.com" || url.username || url.password) throw new AdminError("Payment initialization could not be confirmed. Check the existing reference.", 502);
   await updateCollection<SavingsPayment, void>("finance-payments", (items) => { const intent = items.find((item) => item.reference === payment.reference)!; intent.checkoutUrl = url.href; if (intent.status === "pending") intent.providerStatus = "pending"; return { items, result: undefined }; });
   return { reference: payment.reference, checkoutUrl: url.href };
 }
-type VerifiedTransaction = { id: string | number; reference: string; amount: number; currency: string; domain: string; status: string; customer?: { email?: string }; paid_at?: string };
+type VerifiedTransaction = { channel?: string; id: string | number; reference: string; amount: number; currency: string; domain: string; status: string; customer?: { email?: string }; paid_at?: string };
 export async function confirmSavingsPayment(reference: string) {
   if (!isSavingsReference(reference)) throw new AdminError("Payment not found.", 404);
   const intent = (await readCollection<SavingsPayment>("finance-payments")).find((item) => item.reference === reference);
@@ -47,25 +48,27 @@ export async function confirmSavingsPayment(reference: string) {
   const verified = await paystack<VerifiedTransaction>(`/transaction/verify/${encodeURIComponent(reference)}`);
   return storageTransaction(async () => {
     const payments = await readCollection<SavingsPayment>("finance-payments"); const payment = payments.find((item) => item.reference === reference)!;
-    const priorStatus = payment.status; const ledger = await readCollection<FinanceLedgerEntry>("finance-ledger");
+    const priorStatus = payment.status; const ledger = await ledgerFor({accountId:payment.accountId});
     const receiptId = `${reference}:contribution`; const receipt = ledger.find((entry) => entry.id === receiptId);
-    const exact = verified.reference === reference && verified.currency === "NGN" && verified.domain === payment.providerMode && verified.amount === payment.amountKobo && Number.isSafeInteger(verified.amount) && verified.customer?.email?.toLowerCase() === payment.payerEmail.toLowerCase() && verified.id !== undefined && verified.id !== null;
+    const exact = (payment.channel !== "bank_transfer" || verified.channel === "bank_transfer") && verified.reference === reference && verified.currency === "NGN" && verified.domain === payment.providerMode && verified.amount === payment.amountKobo && Number.isSafeInteger(verified.amount) && verified.customer?.email?.toLowerCase() === payment.payerEmail.toLowerCase() && verified.id !== undefined && verified.id !== null && String(verified.id).length > 0 && (!payment.transactionId || payment.transactionId === String(verified.id));
     payment.updatedAt = new Date().toISOString(); payment.providerStatus = String(verified.status || "unknown").slice(0, 60);
     if (!exact) {
       // A malformed response cannot remove a verified receipt, or claim a trusted receipt amount.
       if (!receipt) { payment.status = "exception"; payment.exception = "Provider details do not match the saved contribution. Finance review required."; }
     } else if (verified.status === "success") {
-      payment.transactionId = String(verified.id); payment.receivedKobo = verified.amount;
+      const duplicate = payments.some(item => item.reference !== reference && item.transactionId === String(verified.id));
+      if (!duplicate) payment.transactionId = String(verified.id);
+      payment.receivedKobo = verified.amount;
       if (!receipt && payment.status !== "reversed") {
         let eligible = true; let account;
         try { account = await ownSavingsAccount(payment.clientId, payment.accountId); await requireClientService(payment.clientId, account.service); } catch { eligible = false; }
         const client = (await readCollection<ClientDetails>("clients")).find((item) => item.id === payment.clientId);
         const remaining = account ? savingsTotals(account, ledger).remainingKobo : null;
-        if (!eligible || !account || account.accountStatus !== "active" || !client?.verified || client.accessStatus && client.accessStatus !== "active" || remaining !== null && remaining < verified.amount || payments.some((item) => item.reference !== reference && item.transactionId === String(verified.id))) {
+        if (!eligible || !account || account.accountStatus !== "active" || !client?.verified || client.accessStatus && client.accessStatus !== "active" || remaining !== null && remaining < verified.amount || duplicate) {
           payment.status = "exception"; payment.exception = "Confirmed receipt is unallocated. Finance must review the account, reference and remaining target.";
         } else {
-          const entry: FinanceLedgerEntry = { id: receiptId, clientId: payment.clientId, accountId: payment.accountId, reference, kind: "contribution", amountKobo: verified.amount, direction: "credit", reversesId: null, createdAt: payment.updatedAt, providerMode: "test" };
-          await updateCollection<FinanceLedgerEntry, void>("finance-ledger", (items) => ({ items: [...items, entry], result: undefined }));
+          const entry: FinanceLedgerEntry = { id: receiptId, clientId: payment.clientId, accountId: payment.accountId, reference, kind: "contribution", channel: payment.channel || "paystack", currency: "NGN", actorId: "system:paystack", amountKobo: verified.amount, direction: "credit", reversesId: null, createdAt: payment.updatedAt, providerMode: "test" };
+          await postLedgerEntry(entry);
           payment.status = "confirmed"; payment.exception = ""; payment.paidAt = typeof verified.paid_at === "string" && Number.isFinite(Date.parse(verified.paid_at)) ? verified.paid_at : payment.updatedAt;
           await appendAudit({ actorId: "system:paystack", action: "savings.ledger.contribution", resource: "savings-payment", resourceId: reference, after: entry });
         }
@@ -74,10 +77,10 @@ export async function confirmSavingsPayment(reference: string) {
       const alreadyDebited = ledger.filter((entry) => entry.reversesId === receiptId).reduce((sum, entry) => sum + entry.amountKobo, 0);
       if (receipt && alreadyDebited < receipt.amountKobo) {
         const reversal: FinanceLedgerEntry = { ...receipt, id: `${reference}:reversal`, kind: "reversal", amountKobo: receipt.amountKobo - alreadyDebited, direction: "debit", reversesId: receipt.id, createdAt: payment.updatedAt };
-        await updateCollection<FinanceLedgerEntry, void>("finance-ledger", (items) => ({ items: [...items, reversal], result: undefined }));
+        await postLedgerEntry(reversal);
         await appendAudit({ actorId: "system:paystack", action: "savings.ledger.reversal", resource: "savings-payment", resourceId: reference, after: reversal });
       }
-      payment.status = "reversed"; payment.transactionId = String(verified.id);
+      payment.status = "reversed"; if (!payments.some(p=>p.reference!==reference && p.transactionId===String(verified.id))) payment.transactionId = String(verified.id);
     } else if (!receipt && payment.status !== "reversed") {
       if (verified.status === "failed") payment.status = "failed";
       else if (verified.status === "abandoned") payment.status = "cancelled";
@@ -118,7 +121,7 @@ export async function processSavingsRefunds(reference: string) {
     const completed = [...merged.values()].filter((refund) => refund.status === "processed");
     const refundedKobo = completed.reduce((sum, refund) => sum + refund.amountKobo, 0);
     if (refundedKobo > (payment.receivedKobo || 0)) throw new AdminError("Provider refunds exceed the verified receipt. Finance review is required.", 409);
-    const entries = await readCollection<FinanceLedgerEntry>("finance-ledger"); const receipt = entries.find((entry) => entry.id === `${reference}:contribution`);
+    const entries = await ledgerFor({accountId:payment.accountId}); const receipt = entries.find((entry) => entry.id === `${reference}:contribution`);
     if (receipt) {
       let available = receipt.amountKobo - entries.filter((entry) => entry.reversesId === receipt.id).reduce((sum, entry) => sum + entry.amountKobo, 0);
       for (const refund of completed) {
@@ -127,11 +130,11 @@ export async function processSavingsRefunds(reference: string) {
         const amountKobo = Math.min(available, refund.amountKobo);
         if (amountKobo > 0) {
           const entry: FinanceLedgerEntry = { ...receipt, id, kind: "refund", direction: "debit", amountKobo, reversesId: receipt.id, createdAt: new Date().toISOString() };
-          entries.push(entry); available -= amountKobo;
+          await postLedgerEntry(entry); entries.push(entry); available -= amountKobo;
           await appendAudit({ actorId: "system:paystack", action: "savings.ledger.refund", resource: "savings-payment", resourceId: reference, after: entry });
         }
       }
-      await updateCollection<FinanceLedgerEntry, void>("finance-ledger", () => ({ items: entries, result: undefined }));
+
     }
     payment.refunds = [...merged.values()];
     if (refundedKobo && refundedKobo === payment.receivedKobo) payment.status = "reversed";
