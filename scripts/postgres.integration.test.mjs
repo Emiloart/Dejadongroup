@@ -64,12 +64,13 @@ test(
         )
       ).client;
       const clientId = client.id;
+      assert.match(clientId, /^DJ-C-[0-9A-F]{12}$/);
       const { token } = await call("/api/admin/clients/" + clientId + "/token", owner, { action: "issue" });
       const activation = await h.request("/api/client/register", {
         method: "POST",
         body: { token, email: client.email, password: "test-client-password" },
       });
-      await h.json(activation, 201);
+      assert.equal((await h.json(activation, 201)).client.id, clientId);
       const user = h.cookie(activation);
       const savings = (body) => call("/api/client/services/flexisave", user, body);
       await call("/api/admin/clients/" + clientId + "/services", owner, {

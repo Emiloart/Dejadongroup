@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { adminButton, AdminFeedback, AdminField, adminInput, adminPanel } from "@/components/admin-workspace-ui";
+import { normalizeClientId } from "@/lib/client-types";
 import type { Permission } from "@/lib/admin-permissions";
 import type { CashLine, CashView } from "@/lib/cash";
 import { savingsMoney, serviceLabels } from "@/lib/savings-types";
@@ -46,7 +47,7 @@ function Identity({ line }: { line: CashLine }) {
       <strong className="text-base">
         {line.fullName} · {serviceLabels[line.service]}
       </strong>
-      <p>Client {line.clientId}</p>
+      <p>Client ID {line.clientId}</p>
       <p>Account {line.id}</p>
       <p>Claim {line.claim}</p>
       <p>
@@ -78,15 +79,15 @@ export function AdminCash({ permissions }: { permissions: Permission[] }) {
   }, []);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setClient(params.get("clientId") || "");
+    setClient(normalizeClientId(params.get("clientId") || ""));
     setAccountId(params.get("accountId") || "");
     reload().catch((e) => setError(e.message));
   }, [reload]);
-  const eligible = view?.accounts.filter((a) => a.clientId === client.trim()) || [];
+  const eligible = view?.accounts.filter((a) => a.clientId === client) || [];
   const customers = new Map(view?.accounts.map((a) => [a.clientId, a.fullName]));
   const account = eligible.length === 1 ? eligible[0] : eligible.find((a) => a.id === accountId);
   function chooseCustomer(id: string) {
-    setClient(id.trim());
+    setClient(normalizeClientId(id));
     setAccountId("");
   }
   const pending = view?.lines.filter((l) => !l.outcome) || [];
@@ -194,13 +195,13 @@ export function AdminCash({ permissions }: { permissions: Permission[] }) {
                 <select value={eligible.length ? client : ""} className={adminInput} onChange={(e) => chooseCustomer(e.target.value)}>
                   <option value="">Choose a customer or enter their ID below</option>
                   {[...customers].map(([id, name]) => (
-                    <option value={id} key={id}>{name} · {id.slice(-8)}</option>
+                    <option value={id} key={id}>{name} · {id}</option>
                   ))}
                 </select>
               </AdminField>
-              <AdminField label="Customer ID">
+              <AdminField label="Client ID">
                 <input required value={client} name="clientId" onChange={(e) => chooseCustomer(e.target.value)}
-                  className={adminInput} autoCapitalize="none" autoComplete="off" placeholder="Enter or paste the customer ID" />
+                  className={adminInput} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Enter or paste the client ID" />
               </AdminField>
               {view?.enabled && client && !eligible.length && (
                 <p role="status" className="text-sm">No assigned active savings account matches this ID.</p>

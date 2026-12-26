@@ -7,7 +7,7 @@ import type { ClientDetails } from "@/lib/client-types";
 
 export async function ClientServicesOverview({ client }: { client: ClientDetails }) {
   const assignments = await serviceAssignments(client.id);
-  return <><h1 className="text-4xl">Your client account</h1><p className="mt-3 text-sm leading-7 text-stone-600">Welcome, {client.fullName}. Review your services, updates and next steps.</p><section aria-label="Your services" className="mb-12 mt-7 grid gap-5 md:grid-cols-2">{await Promise.all(assignments.map(async (assignment) => {
+  return <><h1 className="text-4xl">Your client account</h1><p className="mt-3 break-all text-sm">Client ID <strong className="select-all font-mono">{client.id}</strong></p><p className="mt-3 text-sm leading-7 text-stone-600">Welcome, {client.fullName}. Review your services, updates and next steps.</p><section aria-label="Your services" className="mb-12 mt-7 grid gap-5 md:grid-cols-2">{await Promise.all(assignments.map(async (assignment) => {
     const enabled = assignment.status === "enabled";
     const view = enabled && assignment.service !== "agro_real_estate" ? await clientSavingsView(client.id, assignment.service) : null;
     const latest = view?.accounts.find(({account}) => account.accountStatus === "active") || view?.accounts.at(-1);

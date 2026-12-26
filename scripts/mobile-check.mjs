@@ -8,12 +8,18 @@ export async function check(h, { owner, rep, cashier, finance, clientId, account
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   const issues = [];
-  page.on("pageerror", (error) => issues.push(page.url()+" "+error.message));
+  let actor;
+  page.on("pageerror", (error) => issues.push(actor + " " + page.url() + " " + error.message));
   page.on("console", (message) => {
     if (message.type() === "error") issues.push(page.url()+" "+message.text().slice(0, 280));
   });
-  const login = async (cookie) => {
-    const [name, value] = cookie.split("=");
+  const sessions = { owner, rep, cashier, finance, user };
+  const login = async (role) => {
+    // Finish the previous role’s page before changing the session cookie.
+    await page.goto("about:blank");
+    await context.clearCookies();
+    actor = role;
+    const [name, value] = sessions[role].split("=");
     await context.addCookies([{ url: h.origin, name, value }]);
   };
   const visit = async (path) => {
@@ -46,7 +52,7 @@ export async function check(h, { owner, rep, cashier, finance, clientId, account
       .waitFor();
   };
   try {
-    await login(owner);
+    await login("owner");
     const routes = process.env.COLLECTIONS_ONLY === "1" ? ["cash"] : [
       "",
       "support",
@@ -72,13 +78,18 @@ export async function check(h, { owner, rep, cashier, finance, clientId, account
       }
     }
     await page.setViewportSize({ width: 360, height: 800 });
-    await login(rep);
+    await login("rep");
     await visit("/admin");
     await page.getByRole("link", { name: "Record cash collected" }).tap();
     const amount = page.getByLabel("Amount collected");
     await amount.waitFor();
     await page.getByLabel("Assigned customer").selectOption(clientId);
-    assert.equal(await page.getByLabel("Customer ID").inputValue(), clientId);
+    const clientIdField = page.getByLabel("Client ID");
+    assert.equal(await clientIdField.inputValue(), clientId);
+    await clientIdField.fill("");
+    await clientIdField.fill(clientId.toLowerCase());
+    assert.equal(await clientIdField.inputValue(), clientId);
+    assert.equal(await page.getByLabel("Assigned customer").inputValue(), clientId);
     assert.equal(await page.getByLabel("Savings account").inputValue(), accountId);
     await scan("field form");
     await visit("/admin/savings?clientId=" + clientId);
@@ -87,7 +98,7 @@ export async function check(h, { owner, rep, cashier, finance, clientId, account
     assert.equal(await page.getByLabel("Savings account").inputValue(), accountId);
     await amount.fill("600");
     await confirm("Submit pending claim");
-    await login(cashier);
+    await login("cashier");
     await visit("/admin/cash");
     await page.getByText("Include in handover").first().tap();
     await page.getByLabel("Cash counted").fill("500");
@@ -96,15 +107,15 @@ export async function check(h, { owner, rep, cashier, finance, clientId, account
     await scan("handover");
     await confirm("Validate handover and post credits");
     await page.setViewportSize({ width: 390, height: 844 });
-    await login(finance);
+    await login("finance");
     await visit("/admin/cash");
     await page.getByLabel("Bank deposit reference").fill("MOBILE-TEST-REF");
     await page.getByLabel("Deposited amount").fill("500");
     await confirm("Record deposit");
     await scan("deposit");
-    await context.clearCookies();
-    await login(user);
+    await login("user");
     await visit("/dashboard/client");
+    await page.getByText(clientId, { exact: true }).waitFor();
     await page.getByRole("link", { name: /Pay by bank transfer/ }).tap();
     const pay = page.getByRole("button", { name: /Pay by bank transfer/ });
     await pay.waitFor();

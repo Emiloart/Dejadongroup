@@ -1,3 +1,4 @@
+import { normalizeClientId } from "@/lib/client-types";
 import { savingsCheckout } from "@/lib/savings-channels";
 import { createHash, randomUUID } from "node:crypto";
 import { appendAudit } from "@/lib/admin-audit";
@@ -153,7 +154,7 @@ async function eligible(admin: AdminPrincipal, clientId: string, accountId: stri
 }
 async function claim(admin: AdminPrincipal, input: Input) {
   requireAction(admin, "savings.cash.claim");
-  const clientId = identifier(input.clientId),
+  const clientId = normalizeClientId(identifier(input.clientId)),
     accountId = identifier(input.accountId),
     key = identifier(input.key);
   const amount = kobo(input.amount);
