@@ -56,6 +56,32 @@ Schedules begin on actual account activation (UTC date), with the first installm
 
 Savings withdrawals are review requests against configured eligibility and available confirmed balance after the retained minimum and existing reservations. They enter the existing Finance collection as `requested`; a savings reviewer submits the exact request into `review`, then an independent Finance approver approves/rejects under the current approval policy. Eligibility is rechecked during review/approval. Staff can decline new requests; clients can cancel their own unexecuted requests. Outstanding reservations block package fulfillment until resolved. **Execution always returns 409**: no savings transfer/beneficiary/settlement route is approved. No request/approval creates a debit or claims payment.
 
+## Required dual-channel savings contributions
+
+The business requirement is for customers to make daily or otherwise configured contributions through either bank transfer or physical cash. Both channels must update the same savings account and append to the same authoritative savings ledger; there must never be separate editable cash and digital balances.
+
+### Digital bank-transfer contributions
+
+The customer initiates a contribution for an active savings account. The server calculates and persists the amount and unique reference before initiating the configured payment-provider flow. The provider must support and confirm the selected bank-transfer method for the production account. A contribution is credited only after server-side verification establishes the exact reference, NGN amount, currency, provider environment, payer/account association and unique provider transaction identity. Webhook events and scheduled reconciliation are complementary delivery paths; both must be idempotent. The customer balance updates immediately after the verified credit is committed, not when the transfer is merely initiated or reported by the customer.
+
+Do not assume that a Paystack checkout URL automatically provides a dedicated virtual account or a particular transfer experience. Confirm the enabled Paystack payment channels and the actual provider response before documenting the customer instructions. Provider exceptions, duplicate transaction IDs, over-target receipts, reversals and refunds remain subject to Finance review and reconciliation.
+
+### Physical cash contributions
+
+Cash is collected in person by De Jadon Group. An authorized staff member must locate the existing client and the specific active savings account, enter the amount actually received, and confirm the collection. On successful commit, the system appends a cash-channel credit to the same savings ledger and updates the customer's displayed balance/history. A cash entry must not be created from a customer self-report or by an unauthenticated user.
+
+Every cash entry must retain at least: unique collection/receipt reference, client and savings-account IDs, amount in integer kobo, collection date/time, recording staff identity, confirmation state and audit event. Include a reason and supporting reference/evidence where the approved operating procedure requires them. Customer statements identify the channel as Cash; internal staff notes and sensitive evidence remain access-controlled.
+
+Confirmed cash entries must not be silently edited or deleted. Corrections, duplicate-entry resolution and refunds use linked compensating ledger entries with a reason and authorized actor. Provide Finance with a cash collection register and reconciliation process to compare system-recorded collections with physical cash held and subsequent bank deposits. A staff-recorded collection proves the application's receipt record; it does not by itself prove that cash was deposited into a bank account.
+
+### Unified balance and daily schedule
+
+The savings balance, target progress, remaining amount and contribution schedule are derived from confirmed net ledger entries across both channels. Pending digital intents and unconfirmed cash records do not count. Each contribution is allocated to exactly one savings account. Statements preserve channel, reference, timestamp and ledger status. Daily frequency is supported only when the approved plan is configured with a daily interval; the application must not invent an amount, collection time, grace period, penalty, return or maturity term.
+
+### Current implementation gap
+
+The current release implements a Paystack-test-only contribution path and provider-backed ledger credits/reversals/refund observations. It does **not** implement manual cash collection entry, cash-specific ledger provenance, cash collection permissions, customer cash receipts or physical-cash reconciliation. These are required product changes and must not be represented as already available. The existing savings ledger/type currently marks provider mode as test-specific and must be deliberately extended before any production channel is enabled. The live real-money boundary below continues to apply to both channels.
+
 ## Mandatory real-money boundary
 
 Savings collection defaults to disabled and supports only `SAVINGS_PAYMENTS_MODE=test` together with an `sk_test_*` key. A live key or the value `live` never enables savings collection. Client and Finance views identify the records as test transactions. Existing partner payments continue using their established configuration independently; use separate test/live data directories.
