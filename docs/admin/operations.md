@@ -68,6 +68,21 @@ Include `client-services.json`, `savings-config.json`, `savings-accounts.json`, 
 
 In Clients, select a saved client and use Assigned services. In Client savings, select that client to start representative enrollment, review consent, approve enrollment and separately activate the savings account. Existing Agro editors cannot do this without explicit additional grants. Configure plans and product-linked food offers in the same savings workspace; use Finance for provider reconciliation and independent withdrawal approval. Staff reasons/actor history remain administrative; actual fulfillment updates are customer-facing and must contain appropriate information.
 
+## Savings collection operations: required dual-channel controls
+
+The target operating model includes verified bank-transfer contributions and staff-recorded physical cash contributions. Both channels must credit the same append-only savings ledger. The current release supports only isolated Paystack test contributions; the cash collection workflow is not implemented.
+
+Before enabling production collection:
+
+- Confirm the Paystack production account supports the intended bank-transfer customer journey. Document the actual transfer instructions and provider verification mechanism; do not assume a dedicated virtual account exists unless it has been provisioned and tested.
+- Implement server-side verification, unique references, idempotent webhook/reconciliation processing and exception handling for digital contributions. Credit only after provider verification.
+- Implement a restricted staff cash-collection interface and API. Require an authorized staff identity, selected client and active savings account, amount received, collection timestamp, unique receipt/reference and explicit confirmation before posting.
+- Ensure cash and digital contributions create distinct, source-labelled entries in the same ledger. Derive balances from confirmed ledger entries only. Use compensating entries for corrections; never silently edit or delete a confirmed contribution.
+- Add a cash register and reconciliation controls for physical cash held and subsequent deposits. Recording a cash collection must not imply that it has been deposited or independently settled.
+- Test customer statements, duplicate submissions, staff permission boundaries, reversals, refunds, over-target cases, concurrent updates, backup/restore and reconciliation exceptions using isolated fixtures.
+
+Do not enable live savings collection or accept operational cash contributions until the custody/handling arrangements, responsible staff, customer terms, financial controls and applicable approvals are documented and the production workflows have passed acceptance testing.
+
 `SAVINGS_PAYMENTS_MODE=disabled` is the default. For isolated testing only, use `test` with an `sk_test_*` Paystack key, `APP_BASE_URL` and a dedicated test directory. No setting currently enables live savings or payouts. Existing HMAC-authenticated `/api/paystack/webhook` dispatches `DJ-SAVE-*` references to server verification. The existing authenticated `/api/internal/partner-payments/reconcile` job also checks a bounded savings batch, including previously confirmed transactions for reversals and verified refund observations. The existing partner response fields remain and a `savings` result is added. Monitor its errors and Finance exceptions; reconciliation cannot verify test transactions using a live key.
 
 The normal catalogue has no automatically approved savings offers. A missing plan/offer presents a configuration empty state and prevents enrollment; missing provider approval prevents collection. Business approvals and unsupported live financial operations are listed in [financial workflows](financial-workflows.md). No cash collection/manual bank receipt can be entered as confirmed funds in this release.
