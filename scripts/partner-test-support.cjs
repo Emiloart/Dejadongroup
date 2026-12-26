@@ -17,7 +17,7 @@ async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "" 
       if (url.pathname === "/resend/emails") { inbox.set(body.to[0], body.text.match(/\b\d{6}\b/)[0]); return send({ id: "test-email" }); }
       assert.equal(request.headers.authorization, `Bearer ${gatewaySecret}`);
       if (url.pathname === "/paystack/transaction/initialize") {
-        transactions.set(body.reference, { id: nextId++, reference: body.reference, amount: body.amount, currency: body.currency, customer: { email: body.email }, paid_at: new Date().toISOString(), status: "pending", domain: "test" });
+        transactions.set(body.reference, { channels: body.channels, id: nextId++, reference: body.reference, amount: body.amount, currency: body.currency, customer: { email: body.email }, paid_at: new Date().toISOString(), status: "pending", domain: "test" });
         return send({ reference: body.reference, authorization_url: `https://checkout.paystack.com/${body.reference}` });
       }
       if (url.pathname.startsWith("/paystack/transaction/verify/")) return send(transactions.get(decodeURIComponent(url.pathname.split("/").pop())));

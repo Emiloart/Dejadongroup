@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 
-export async function check(h, { owner, rep, cashier, finance, clientId }) {
+export async function check(h, { owner, rep, cashier, finance, clientId, accountId, user }) {
   const { chromium } = createRequire(import.meta.url)(process.env.MOBILE_PLAYWRIGHT);
   const browser = await chromium.launch({ headless: true, executablePath: chromium.executablePath() });
   const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
@@ -47,7 +47,7 @@ export async function check(h, { owner, rep, cashier, finance, clientId }) {
   };
   try {
     await login(owner);
-    for (const route of [
+    const routes = process.env.COLLECTIONS_ONLY === "1" ? ["cash"] : [
       "",
       "support",
       "content",
@@ -63,7 +63,8 @@ export async function check(h, { owner, rep, cashier, finance, clientId }) {
       "audit",
       "settings",
       "cash",
-    ]) {
+    ];
+    for (const route of routes) {
       await visit("/admin" + (route ? "/" + route : ""));
       for (const width of [360, 375, 390, 430, 1280]) {
         await page.setViewportSize({ width, height: 800 });
@@ -72,9 +73,19 @@ export async function check(h, { owner, rep, cashier, finance, clientId }) {
     }
     await page.setViewportSize({ width: 360, height: 800 });
     await login(rep);
-    await visit("/admin/cash");
-    await page.getByLabel("Customer ID").fill(clientId);
-    await page.getByLabel("Claimed amount").fill("600");
+    await visit("/admin");
+    await page.getByRole("link", { name: "Record cash collected" }).tap();
+    const amount = page.getByLabel("Amount collected");
+    await amount.waitFor();
+    await page.getByLabel("Assigned customer").selectOption(clientId);
+    assert.equal(await page.getByLabel("Customer ID").inputValue(), clientId);
+    assert.equal(await page.getByLabel("Savings account").inputValue(), accountId);
+    await scan("field form");
+    await visit("/admin/savings?clientId=" + clientId);
+    await page.getByRole("link", { name: "Record cash collected" }).tap();
+    await page.locator('select[name="accountId"] option[value="' + accountId + '"]').waitFor({ state: "attached" });
+    assert.equal(await page.getByLabel("Savings account").inputValue(), accountId);
+    await amount.fill("600");
     await confirm("Submit pending claim");
     await login(cashier);
     await visit("/admin/cash");
@@ -91,6 +102,25 @@ export async function check(h, { owner, rep, cashier, finance, clientId }) {
     await page.getByLabel("Deposited amount").fill("500");
     await confirm("Record deposit");
     await scan("deposit");
+    await context.clearCookies();
+    await login(user);
+    await visit("/dashboard/client");
+    await page.getByRole("link", { name: /Pay by bank transfer/ }).tap();
+    const pay = page.getByRole("button", { name: /Pay by bank transfer/ });
+    await pay.waitFor();
+    await page.getByText("Cash handovers · Test").waitFor();
+    await scan("bank transfer");
+    await page.route("https://checkout.paystack.com/**", route =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "Test checkout" }),
+    );
+    await pay.tap();
+    await page.waitForURL("https://checkout.paystack.com/DJ-SAVE-*");
+    const transaction = h.transactions.get(new URL(page.url()).pathname.slice(1));
+    assert.equal(transaction.amount, 10000);
+    assert.deepEqual(transaction.channels, ["bank_transfer"]);
+    await visit("/dashboard/client/flexisave");
+    await page.getByRole("button", { name: "Check payment status" }).waitFor();
+    assert.equal(await pay.count(), 0);
     assert.deepEqual(issues, []);
   } finally {
     await browser.close();

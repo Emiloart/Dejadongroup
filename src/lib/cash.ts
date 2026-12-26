@@ -1,3 +1,4 @@
+import { savingsCheckout } from "@/lib/savings-channels";
 import { createHash, randomUUID } from "node:crypto";
 import { appendAudit } from "@/lib/admin-audit";
 import { AdminError } from "@/lib/admin-store";
@@ -32,7 +33,7 @@ export type CashLine = CashAccount & {
   correctionReason: string | null;
   depositReason: string | null;
 };
-export type CashView = { enabled: boolean; accounts: CashAccount[]; lines: CashLine[]; actor: string };
+export type CashView = { enabled: boolean; checkout: "bank_transfer" | "paystack" | null; accounts: CashAccount[]; lines: CashLine[]; actor: string };
 type Input = Record<string, unknown>;
 export const cashEnabled = () =>
   hasDatabase() &&
@@ -69,7 +70,7 @@ const selectLines = `
   LEFT JOIN cash_deposits d ON d."batchId"=b.id LEFT JOIN cash_corrections x ON x."receiptId"=r.id
   LEFT JOIN cash_approvals ap ON ap.id=x.id`;
 export async function cashView(admin: AdminPrincipal): Promise<CashView> {
-  const view: CashView = { enabled: cashEnabled(), accounts: [], lines: [], actor: admin.id };
+  const view: CashView = { enabled: cashEnabled(), checkout: savingsCheckout()?.channel ?? null, accounts: [], lines: [], actor: admin.id };
   if (!view.enabled) return view;
   requireAction(admin, "savings.cash.read");
   return transaction(async () => {
@@ -80,7 +81,7 @@ export async function cashView(admin: AdminPrincipal): Promise<CashView> {
           `
       SELECT a.id,a."clientId",c."fullName",a.service FROM savings_accounts a JOIN clients c ON c.id=a."clientId"
       JOIN services s ON s.id=a."assignmentId" WHERE a."accountStatus"='active' AND c.verified AND c."activatedAt" IS NOT NULL
-      AND coalesce(c."accessStatus",'active')='active' AND s.status='enabled' AND ($1::text[] IS NULL OR c.id=ANY($1))`,
+      AND coalesce(c."accessStatus",'active')='active' AND s.status='enabled' AND ($1::text[] IS NULL OR c.id=ANY($1)) ORDER BY c."fullName", c.id, a.service`,
           [scope],
         )
       ).rows;
@@ -117,12 +118,12 @@ export async function clientCashHistory(clientId: string) {
         await sql().query<{
           accountId: string;
           claim: string;
-          submittedAt: string;
+          submittedAt: Date;
           claimedKobo: number;
           receipt: string | null;
           receivedKobo: number | null;
           outcome: string | null;
-          receivedAt: string | null;
+          receivedAt: Date | null;
         }>(
           `
     SELECT c."accountId", c.id AS claim,c."submittedAt",c."claimedKobo"::float8 AS "claimedKobo",r.id AS receipt,
@@ -131,7 +132,11 @@ export async function clientCashHistory(clientId: string) {
     WHERE c."clientId"=$1 ORDER BY c."submittedAt" DESC`,
           [clientId],
         )
-      ).rows,
+      ).rows.map((row) => ({
+        ...row,
+        submittedAt: row.submittedAt.toISOString(),
+        receivedAt: row.receivedAt?.toISOString() ?? null,
+      })),
     true,
   );
 }

@@ -1,3 +1,4 @@
+import { savingsCheckout } from "@/lib/savings-channels";
 import { ledgerFor } from "@/lib/ledger";
 import { createHash, randomUUID } from "node:crypto";
 import { readCollection, updateCollection, storageTransaction } from "@/lib/site-storage";
@@ -222,7 +223,8 @@ export async function clientSavingsView(clientId: string, service: SavingsServic
     const options = await availableSavingsOptions(service);
     const safePlan = ({ updatedBy: _actor, ...plan }: SavingsPlanConfig) => plan;
     const safeOptions = { plans: options.plans.map((item) => ({ ...item, plan: safePlan(item.plan) })), offers: options.offers.map((item) => { const { updatedBy: _actor, ...offer } = item.offer; return { ...item, offer, plans: item.plans.map(safePlan) }; }) };
-    return { service, accounts, options: safeOptions, cashTestEnabled: cashEnabled(), testPaymentsAvailable: process.env.SAVINGS_PAYMENTS_MODE === "test" && Boolean(process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_") && process.env.APP_BASE_URL), livePaymentsAvailable: false, withdrawalsExecutionAvailable: false };
+    const checkout = savingsCheckout();
+    return { service, accounts, options: safeOptions, cashTestEnabled: cashEnabled(), testPaymentsAvailable: Boolean(checkout), bankTransferAvailable: checkout?.channel === "bank_transfer", livePaymentsAvailable: false, withdrawalsExecutionAvailable: false };
   });
 }
 export type ClientSavingsView = Awaited<ReturnType<typeof clientSavingsView>>;
