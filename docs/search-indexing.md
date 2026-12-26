@@ -14,7 +14,7 @@ Set `SITE_URL` to the site's **current public HTTPS origin**, without a path, qu
 SITE_URL=https://your-current-public-domain.example
 ```
 
-If `SITE_URL` is unset, the origin falls back to `APP_BASE_URL`, then the Vercel production hostname (or deployment hostname), then the intended `https://dejadongroup.com`. On hosting other than Vercel, explicitly configure the current domain before requesting indexing. A localhost HTTP origin is allowed for development.
+If `SITE_URL` is unset, the origin falls back to `APP_BASE_URL`, then the Vercel production hostname (or deployment hostname), then the code's current hard-coded `https://dejadongroup.com` fallback. The intended interim domain is `dejadongroup.org`, subject to confirmed registration and DNS control. Therefore, explicitly set `SITE_URL` and `APP_BASE_URL` to the verified interim HTTPS origin before public indexing or payment callbacks; do not rely on the current .com fallback. A localhost HTTP origin is allowed for development.
 
 Once the custom domain is connected and working over HTTPS:
 

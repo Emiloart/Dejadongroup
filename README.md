@@ -1,6 +1,6 @@
 # De Jadon Group
 
-Public website, marketplace, Agro-Real Estate client portal, verified Partner Programme and department administration for De Jadon Group, Nigeria. Built with Next.js 15, React 19 and TypeScript.
+Public website, marketplace, Agro-Real Estate client portal, verified Partner Programme and internal department administration for De Jadon Group. Built with Next.js 15, React 19 and TypeScript.
 
 ## Development
 
@@ -10,11 +10,11 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Configure server-only credentials in `.env.local`; never commit real credentials. Initial administrator passwords require at least 12 characters. Use `/admin` to sign in and `/admin/users` to provision named staff. Invitations activate at `/admin-activate`.
+Configure server-only credentials in `.env.local`; never commit real credentials. Initial administrator passwords require at least 12 characters. Staff sign in through `/admin`. Named staff are provisioned by an authorized administrator; there is no public staff registration or public-site staff link. The current invitation activation route is `/admin-activate`; the intended route boundary is documented in [the PostgreSQL and OCI architecture decision](docs/decisions/0007-postgresql-and-oci-deployment.md).
 
 ## Administration
 
-Seven areas share one permission-aware shell: Customer Support, Media & Content, Sales & Marketplace, Partner Programme, Client & Agro-Real Estate, Finance & Payments, and Super Admin. APIs enforce explicit permissions and client/partner record scopes. Promo modification and staff role assignments are exclusive to Super Admin. Finance reviewers do not receive refund/payout execution permissions by default.
+Seven areas share one permission-aware administrative shell: Customer Support, Media & Content, Sales & Marketplace, Partner Programme, Client & Agro-Real Estate, Finance & Payments, and Super Admin. APIs enforce explicit permissions and client/partner record scopes. Promo modification and staff role assignments are exclusive to Super Admin. Finance reviewers do not receive refund/payout execution permissions by default.
 
 - [Audit and migration plan](docs/admin/audit.md)
 - [Architecture, departments, permissions and API map](docs/admin/architecture.md)
@@ -27,13 +27,29 @@ Seven areas share one permission-aware shell: Customer Support, Media & Content,
 - [Sitemap, domain configuration, favicons and FAQ navigation](docs/search-indexing.md)
 - [Release verification and limitations](docs/admin/release.md)
 
-## Production requirements
+## Current infrastructure state
 
-Use HTTPS, **one application process**, and a restricted persistent writable `DEJADON_DATA_DIR`. The JSON adapter coordinates changes through a recoverable write journal; it is not a multi-process database. Run the additive migration with `npm run migrate:admin` while the application is stopped. Set `DEJADON_DATA_DIR` in the command environment; this standalone script does not load `.env.local`. First administrator sign-in also runs the idempotent migration.
+The current application still uses coordinated JSON files on a persistent local data directory. That implementation requires one application process and is not safe for multiple writers, replicas or serverless instances. Do not interpret the approved PostgreSQL direction as evidence that the code or deployment has already migrated. The current JSON deployment constraints and recovery procedure remain in force until the database migration is implemented, tested and released.
 
-Partner email verification uses Resend. NGN registration, upgrades and immediate ₦100 verification-fee refund requests use Paystack. Configure credentials, webhook and reconciliation scheduler as described in the runbook. Missing provider configuration fails closed.
+## Approved infrastructure direction
 
-Marketplace checkout/orders, quantity inventory, shipping, commission accounting and client payout execution are unavailable. Client balances are explicitly manual; withdrawal approval never claims that money was transferred.
+The approved target is PostgreSQL-backed transactional persistence, with the application and database deployed in Oracle Cloud Infrastructure (OCI), Frankfurt region (`eu-frankfurt-1`). PostgreSQL migration is a pre-production task; there is no production customer dataset to preserve. OCI managed PostgreSQL availability, supported versions, pricing, backup/PITR options and object-storage capabilities in the selected region must be verified in the OCI tenancy before choosing the exact service configuration. Do not substitute an unverified service or pricing assumption.
+
+The target separates transactional records from uploaded files: PostgreSQL stores identity, permissions, partner/client records, business configuration, payments, savings ledger, support, audit and operational state; object storage holds uploaded media and private documents. The exact OCI service mapping and infrastructure deployment are documented in [ADR 0007](docs/decisions/0007-postgresql-and-oci-deployment.md).
+
+## Domains and public access
+
+The intended interim public domain is `dejadongroup.org`, subject to registration and DNS control. The preferred `.com` domain remains a recovery objective, not a dependency for completing the infrastructure migration. Keep the active canonical origin configurable through `SITE_URL` and `APP_BASE_URL`. A later switch to `dejadongroup.com` must update canonical metadata, cookies, callbacks, webhooks, email links, DNS and redirects as one controlled change.
+
+The staff console is an internal operational surface at `/admin`. It must not appear in public navigation, footer links, customer login choices, partner login choices or public registration flows. The route remains internet-reachable and therefore requires server-side authentication, authorization, rate limiting, session protection and audit; an absent link is not an access control.
+
+## Financial and product boundaries
+
+Partner email verification uses Resend. NGN partner registration, upgrades and immediate ₦100 verification-fee refund requests use Paystack. Configure credentials, webhook and reconciliation scheduler as described in the runbook. Missing provider configuration fails closed.
+
+Marketplace checkout/orders, quantity inventory, shipping, partner commission accounting and client payout execution are unavailable. Legacy Agro client balances remain explicit manual records; savings balances are derived from the savings ledger. Savings withdrawal approval never claims that money was transferred.
+
+**Live savings collection and withdrawals are disabled.** The current savings payment path supports isolated Paystack test contributions only; manual cash contribution recording and cash reconciliation are not implemented. The required operating model is dual-channel: provider-verified digital bank-transfer receipts and staff-recorded, confirmed cash collections must post to one append-only savings ledger. No approved savings offers or financial terms are seeded. See [financial workflows](docs/admin/financial-workflows.md) and [operations](docs/admin/operations.md).
 
 ## Verification
 
@@ -48,10 +64,7 @@ npm run test:partners
 npm run test:admin
 npm run test:security
 npm run test:partner-resources
+npm run test:savings
 ```
 
-Integration suites use isolated temporary data and test-only provider interception. They never charge real customers or send real verification email.
-
-Client accounts now support staff-assigned Agro-Real Estate, FlexiSave and Food Package Savings through the existing token activation and dashboard. `/admin/savings` manages approved plan/offer configuration, representative enrollment, review and actual fulfillment. Migration 3 preserves existing Agro access without changing client credentials or sessions. See [client service architecture](docs/admin/architecture.md#shared-client-services-and-savings).
-
-**Live savings collection and payouts are disabled.** Only an explicit, isolated Paystack test configuration can create test contributions. No approved savings offers or financial terms are seeded. See [required business decisions](docs/admin/financial-workflows.md#mandatory-real-money-boundary) and run `npm run test:savings` after `npm run build` to verify the new workflows.
+Run the relevant test suites after a production build. Integration suites use isolated temporary data and test-only provider interception; they must not charge real customers or send real verification email. PostgreSQL migration acceptance additionally requires database-backed integration tests and backup/restore verification, not only the existing JSON-storage suites.

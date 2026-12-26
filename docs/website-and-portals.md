@@ -144,3 +144,22 @@ FlexiSave supports client or representative-started enrollment, actual agreement
 The administration screen `/admin/savings` shares existing staff authentication, permissions and scopes. It manages configurations, representative enrollment, review/approval/activation, actual fulfillment updates and withdrawal review. Finance displays saved savings payments and append-only contribution/reversal entries alongside existing partner financial records. No example product/price/financial entitlement is presented as live.
 
 Live savings collections and withdrawal execution are disabled. Only explicitly configured Paystack test payments can produce test records, clearly labelled in the interface. Normal users can review available approved options and submit enrollment requests while collection is unavailable. The [operations runbook](admin/operations.md) and [financial controls](admin/financial-workflows.md) document setup, migration, authoritative money handling and remaining business approvals. Run `npm run test:savings` after a production build for the domain and isolated HTTP/payment fixtures.
+
+
+## FlexiSave and Food Package Savings: contribution channels
+
+Customers are intended to contribute to an approved savings account through either of two channels:
+
+1. **Bank transfer:** the customer initiates a digital contribution. The system verifies the transfer through the configured payment provider and credits the savings account immediately after authoritative confirmation.
+2. **Cash:** the customer pays a De Jadon Group representative in person. An authorized staff member records and confirms the amount collected; the system then credits the same savings account and shows the contribution in the customer's history.
+
+Both channels use one savings balance and one transaction history. Customers should be able to monitor their current confirmed balance, contributions by date and channel, progress against the approved target, and the applicable daily/weekly/monthly schedule. Cash entries must identify the collection receipt/reference; digital entries must identify the provider transaction/reference.
+
+**Current status:** the repository currently supports only isolated Paystack test contributions. Staff-entered cash contributions and cash reconciliation are not implemented, and live savings collection remains disabled. Do not advertise either channel as live until the corresponding production workflows, staff permissions, ledger controls, custody/handling procedures and approved customer terms are in place. Withdrawal approval remains distinct from actual transfer execution.
+## Staff access boundary and infrastructure direction
+
+Staff use the dedicated administrative entry point at `/admin`. Staff accounts are provisioned by authorized administrators; there is no public staff self-registration. The public website, footer, customer login and partner login must not link to staff administration. Staff authorization remains enforced on every server-side route and API, regardless of whether a link is visible. The current invitation activation path is `/admin-activate`; the approved route direction is to keep staff activation within the `/admin` route family, with a temporary compatibility redirect if needed.
+
+The current application still uses JSON files and therefore requires one application process and persistent writable storage. This is the implementation state, not the approved target. The approved pre-production direction is PostgreSQL on OCI in Frankfurt (`eu-frankfurt-1`), with object storage for uploaded media/private documents after regional service verification. Do not describe the database or OCI deployment as live until application repositories, migrations, deployment, backup/restore and database-backed tests have been completed.
+
+See [ADR 0007](decisions/0007-postgresql-and-oci-deployment.md) for the target schema boundaries, account separation, financial invariants, migration gates and Nigeria cross-border data-protection review.

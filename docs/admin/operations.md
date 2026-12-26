@@ -68,6 +68,60 @@ Include `client-services.json`, `savings-config.json`, `savings-accounts.json`, 
 
 In Clients, select a saved client and use Assigned services. In Client savings, select that client to start representative enrollment, review consent, approve enrollment and separately activate the savings account. Existing Agro editors cannot do this without explicit additional grants. Configure plans and product-linked food offers in the same savings workspace; use Finance for provider reconciliation and independent withdrawal approval. Staff reasons/actor history remain administrative; actual fulfillment updates are customer-facing and must contain appropriate information.
 
+## Savings collection operations: required dual-channel controls
+
+The target operating model includes verified bank-transfer contributions and staff-recorded physical cash contributions. Both channels must credit the same append-only savings ledger. The current release supports only isolated Paystack test contributions; the cash collection workflow is not implemented.
+
+Before enabling production collection:
+
+- Confirm the Paystack production account supports the intended bank-transfer customer journey. Document the actual transfer instructions and provider verification mechanism; do not assume a dedicated virtual account exists unless it has been provisioned and tested.
+- Implement server-side verification, unique references, idempotent webhook/reconciliation processing and exception handling for digital contributions. Credit only after provider verification.
+- Implement a restricted staff cash-collection interface and API. Require an authorized staff identity, selected client and active savings account, amount received, collection timestamp, unique receipt/reference and explicit confirmation before posting.
+- Ensure cash and digital contributions create distinct, source-labelled entries in the same ledger. Derive balances from confirmed ledger entries only. Use compensating entries for corrections; never silently edit or delete a confirmed contribution.
+- Add a cash register and reconciliation controls for physical cash held and subsequent deposits. Recording a cash collection must not imply that it has been deposited or independently settled.
+- Test customer statements, duplicate submissions, staff permission boundaries, reversals, refunds, over-target cases, concurrent updates, backup/restore and reconciliation exceptions using isolated fixtures.
+
+Do not enable live savings collection or accept operational cash contributions until the custody/handling arrangements, responsible staff, customer terms, financial controls and applicable approvals are documented and the production workflows have passed acceptance testing.
+
 `SAVINGS_PAYMENTS_MODE=disabled` is the default. For isolated testing only, use `test` with an `sk_test_*` Paystack key, `APP_BASE_URL` and a dedicated test directory. No setting currently enables live savings or payouts. Existing HMAC-authenticated `/api/paystack/webhook` dispatches `DJ-SAVE-*` references to server verification. The existing authenticated `/api/internal/partner-payments/reconcile` job also checks a bounded savings batch, including previously confirmed transactions for reversals and verified refund observations. The existing partner response fields remain and a `savings` result is added. Monitor its errors and Finance exceptions; reconciliation cannot verify test transactions using a live key.
 
 The normal catalogue has no automatically approved savings offers. A missing plan/offer presents a configuration empty state and prevents enrollment; missing provider approval prevents collection. Business approvals and unsupported live financial operations are listed in [financial workflows](financial-workflows.md). No cash collection/manual bank receipt can be entered as confirmed funds in this release.
+## Approved pre-production infrastructure migration: OCI Frankfurt and PostgreSQL
+
+**This section is the approved target plan, not a report that the migration has already happened.** The current application still runs on JSON storage. Until PostgreSQL-backed repositories and a production release are complete, follow the one-process/persistent-directory instructions above without exception.
+
+The approved hosting region is OCI Frankfurt, `eu-frankfurt-1`. PostgreSQL is the approved database engine. The precise OCI database product is not yet selected: first verify availability in Frankfurt, supported PostgreSQL versions/extensions, private networking, connection limits, backups/PITR, maintenance windows, monitoring, high availability, pricing and service quotas in the actual tenancy. Prefer managed PostgreSQL if it satisfies those requirements. If it does not, evaluate PostgreSQL on OCI Compute with an explicit owner-operated patching, monitoring, backup, restore and HA plan. Do not describe a managed service, version, price or availability zone as confirmed before checking the tenancy.
+
+### Provisioning sequence
+
+1. Confirm OCI tenancy access, region enablement, service limits and the selected Frankfurt availability domain/fault-domain placement.
+2. Compare managed PostgreSQL and self-managed PostgreSQL on total cost, operational burden, version support, backups/PITR, HA, private networking and recovery. Record the chosen product and exact configuration before provisioning.
+3. Create a private VCN/subnet design. Do not assign a public IP to PostgreSQL. Restrict database ingress to the application runtime and controlled administrative access. Require TLS and least-privilege database users.
+4. Provision the application runtime in Frankfurt. Initially use one application instance while shared rate limits, session coordination, scheduled jobs, reconciliation locks and other process-local state are reviewed. Do not introduce Kubernetes or microservices as a prerequisite.
+5. Select object storage for uploaded public media and private documents only after verifying regional availability and access-control features. Use separate private access policies for public assets and customer documents; store metadata and object keys in PostgreSQL.
+6. Configure secrets outside source control and build artifacts. Separate development, test, staging and production credentials, databases and provider environments.
+7. Deploy the PostgreSQL schema and application to a non-production environment. Run database-backed integration tests, provider test flows, backup/restore tests and latency checks from Nigeria before production approval.
+
+### PostgreSQL migration acceptance
+
+- Inventory every JSON collection and all code paths that read/write it. Identify ownership, uniqueness, retention, audit, transaction boundaries and any process-local coordination.
+- Define versioned SQL migrations, relational tables, foreign keys, unique constraints and indexes. Keep client, partner and staff account/session domains separate.
+- Replace whole-collection JSON reads/writes with typed repositories and explicit SQL transactions. Do not retain JSON and PostgreSQL as competing sources of truth or introduce indefinite dual writes.
+- Preserve current business invariants: partner entitlement snapshots; separate financial approval/execution; savings account ownership and consent; provider verification; idempotent callbacks/refunds; one shared savings ledger; compensating reversals; audit actor history; scoped staff access.
+- Use PostgreSQL integration tests for concurrency, rollback, unique-key races, account/session isolation, role/scope revocation, payment replay, refund/reversal behavior, cash receipt uniqueness, ledger immutability, support ownership, audit insertion and object-storage authorization.
+- Define database backup retention, RPO/RTO, PITR (if supported), monitoring/alerts and tested full restore. Restore tests must include object storage and secrets/configuration needed to operate the service.
+- Remove the JSON adapter from production execution only after every production path uses the new repositories and object-storage boundary and the release has passed acceptance.
+
+There is no production customer dataset to convert. Confirm whether any local operational/test records must be retained; otherwise create only explicitly approved seed/configuration records. Never invent partner prices, savings plans, product contents, customer balances or financial terms. Keep any legacy JSON import utility offline, explicit, reviewable and idempotent.
+
+### Region, latency and data protection
+
+Keep the application, database and object storage in `eu-frankfurt-1` where supported by the chosen services. Measure real request and database latency from Nigeria after provisioning; do not estimate performance from geography alone.
+
+Because Frankfurt is outside Nigeria, complete a documented Nigeria Data Protection Act and cross-border transfer review before real customer, partner, staff or financial personal data is stored there. Confirm the applicable transfer mechanism and safeguards, controller/processor responsibilities, processor agreements, privacy notices/lawful basis, retention, access requests, incident response and breach handling with the organization's responsible privacy/legal adviser. Selecting a cloud region does not itself satisfy those requirements.
+
+### Domain cutover plan
+
+The intended interim public domain is `dejadongroup.org`, subject to confirmed registration and DNS control. Recovery of `dejadongroup.com` remains a separate objective. Do not bind the infrastructure migration to successful recovery of the .com domain.
+
+Keep the canonical origin configurable. When the interim domain is controlled, set `SITE_URL` and `APP_BASE_URL` to its HTTPS origin. A later .com cutover must update DNS, TLS, `SITE_URL`, `APP_BASE_URL`, secure-cookie behavior, callback and webhook URLs, Resend links/sender configuration, canonical metadata, sitemap, robots rules and permanent redirects together. Do not change the canonical host until ownership, DNS and HTTPS are verified.
