@@ -211,3 +211,12 @@ The approved next infrastructure step is a pre-production migration from the sin
 The target keeps client, partner and staff identity/session domains separate. Staff remain accessible only through the `/admin` operational surface and must not be linked from public website or customer/partner login experiences. The target financial model retains one append-only savings ledger for provider-verified digital contributions and confirmed staff cash collections; cash collection, cash reconciliation and live savings remain unimplemented/disabled until separately built and approved.
 
 No application code, SQL schema, infrastructure resource, domain/DNS setting or production credential was changed by this documentation update. See [ADR 0007](../decisions/0007-postgresql-and-oci-deployment.md) and the [operations runbook](operations.md#approved-pre-production-infrastructure-migration-oci-frankfurt-and-postgresql).
+
+
+## Cashier-led cash workflow and mobile administration requirements — 27 December 2026
+
+The clarified model is that field representatives submit pending cash claims; they do not record cash as received by De Jadon. The server binds representative identity and submission timestamp. At the office, the cashier physically receives/counts the cash, validates the claim and records the actual amount received. Only cashier validation posts a contribution to the shared savings ledger. Finance separately reconciles validated cash to deposits. Person-level separation rules apply even to Super Admin. See [financial workflows](financial-workflows.md), [architecture](architecture.md) and [ADR 0007](../decisions/0007-postgresql-and-oci-deployment.md).
+
+The entire `/admin` experience must work well on phones, including all existing workspaces and future field-claim, cashier and reconciliation workflows. This is a release requirement with explicit viewport, touch, keyboard, accessibility, security-parity and end-to-end acceptance criteria. These are documented requirements, **not evidence that the current UI has been implemented or tested against them**.
+
+The Vercel production/preview split and current public form write paths require verification. Any preview using local JSON/file writes must have those write actions disabled server-side or use isolated durable test services. PostgreSQL-backed atomic rate limiting is part of the target migration; trusted reverse-proxy rate limits remain required. Cash custody deadlines, overnight exceptions and deposit service levels remain management-approval items.
