@@ -24,6 +24,29 @@ Client and partner scopes are independent: `all`, a list of record IDs, or an em
 
 `admin-access.ts` centralizes page authorization, API permission guards, resource scope and mutation revalidation. Privileged writes verify the browser Origin. Ordinary storage mutations revalidate within the same serialized transaction as data and audit persistence. Payment verification/refund calls run outside the encompassing transaction so provider intents are durably saved before external requests. Provider jobs retain their own atomic claims and idempotency protections. Repository helpers are internal server modules; route handlers and administrative services form the authorization boundary.
 
+## Mobile administration requirement
+
+The entire staff administration experience under `/admin` is a first-class mobile workflow, not a desktop interface that merely scales down. Staff must be able to complete authorized work from a phone, including field-representative cash-claim submission, cashier claim review and physical handover validation, Finance reconciliation, customer support, client records, content operations and staff/security administration.
+
+### Interaction and layout requirements
+
+- Design and verify narrow layouts from 360 CSS pixels upward, including common 360, 375, 390 and 430 pixel phone widths. Support portrait and landscape without hiding essential actions.
+- Keep responsive navigation reachable without consuming the working area. The active workspace, account identity and security/session controls must remain understandable on a small screen.
+- Keep primary actions visible and reachable. Sticky actions must not cover content, keyboard focus or system navigation; respect device safe-area insets.
+- Use touch targets of at least 44 by 44 CSS pixels where practical, with spacing that prevents adjacent destructive or financial actions being tapped accidentally.
+- Do not require horizontal scrolling for core tasks. Convert wide tables into readable stacked records/cards or deliberate mobile detail views while preserving fields, status and permissions. Secondary analytical tables may scroll only when clearly indicated and usable.
+- Forms must use phone-appropriate input types, labels, validation, readable error placement and sensible focus order. Keep important identifiers and monetary amounts visible during review. Do not rely on hover, right-click, keyboard shortcuts or desktop-only interactions.
+- Ensure dialogs, menus, date/time controls, file uploads, search, filters, pagination and confirmation steps work with touch and the on-screen keyboard. The keyboard must not obscure the active field or final submit/confirm action.
+- Present financial amounts, customer identity, account references, claim status and irreversible actions clearly. Require explicit confirmation for high-impact actions.
+- Preserve server-side authorization, record scopes, CSRF/origin protections, reauthentication and audit behavior identically across desktop and mobile. Responsive presentation is not a security boundary.
+- Meet accessible contrast, visible focus, semantic labels and screen-reader status announcements. Do not communicate status by colour alone.
+
+### Mobile acceptance
+
+Test every administrative workspace at minimum 360px and 390px viewport widths plus a representative larger phone width. Exercise real workflows: sign-in/reauthentication, navigation, search, scoped record access, validation, uploads where supported, pending/empty/error states, confirmation dialogs, long records and successful/failed mutations. Specifically test field claim submission and cashier handover, including short-received claims, on a touch device or equivalent mobile browser automation. Verify no clipped controls, accidental page overflow, keyboard obstruction, inaccessible menus or browser-console errors. Desktop regression coverage remains required.
+
+This is a product and release requirement, not a statement that the current admin UI has already passed these tests.
+
 ## Workspaces and routes
 
 | Area | Pages | Protected APIs |
