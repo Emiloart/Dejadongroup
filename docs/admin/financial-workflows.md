@@ -2,7 +2,9 @@
 
 ## Authority and amounts
 
-`partner-programme.json` remains the source of payment/refund truth. Paystack verification checks reference, integer NGN amount, provider environment, payer email, saved checkout terms and account eligibility. A callback query, browser flag, product administrator or client administrator cannot mark a payment paid. The finance view/exports are derived from those records; no parallel editable paid-state ledger exists.
+**Current implementation note:** filenames such as `partner-programme.json`, `finance-ledger.json` and `finance.json` below describe the existing JSON-backed implementation only. They are not the target PostgreSQL schema. After the PostgreSQL migration is implemented and released, PostgreSQL becomes the sole transactional source of truth. Until then, the current JSON implementation remains subject to its documented single-process/persistent-storage restrictions.
+
+`partner-programme.json` remains the source of payment/refund truth in the current implementation. Paystack verification checks reference, integer NGN amount, provider environment, payer email, saved checkout terms and account eligibility. A callback query, browser flag, product administrator or client administrator cannot mark a payment paid. The finance view/exports are derived from those records; no parallel editable paid-state ledger exists.
 
 Financial calculations use integer kobo, including percentage discounts calculated with integer basis-point arithmetic. Existing manually entered client/product NGN decimal display fields are retained for compatibility; adjustment calculations convert validated decimal text to integer kobo before comparison. The application does not automatically accrue investment returns or derive referral commissions from registration payments.
 
@@ -66,13 +68,28 @@ The customer initiates a contribution for an active savings account. The server 
 
 Do not assume that a Paystack checkout URL automatically provides a dedicated virtual account or a particular transfer experience. Confirm the enabled Paystack payment channels and the actual provider response before documenting the customer instructions. Provider exceptions, duplicate transaction IDs, over-target receipts, reversals and refunds remain subject to Finance review and reconciliation.
 
-### Physical cash contributions
+### Physical cash contributions: field claim and office cashier validation
 
-Cash is collected in person by De Jadon Group. An authorized staff member must locate the existing client and the specific active savings account, enter the amount actually received, and confirm the collection. On successful commit, the system appends a cash-channel credit to the same savings ledger and updates the customer's displayed balance/history. A cash entry must not be created from a customer self-report or by an unauthenticated user.
+The field representative does **not** record cash as received by De Jadon and cannot credit the customer's savings account. The representative submits a pending collection claim from the field. The cashier is the only operational actor who records receipt of cash into De Jadon custody and validates the claim at the office.
 
-Every cash entry must retain at least: unique collection/receipt reference, client and savings-account IDs, amount in integer kobo, collection date/time, recording staff identity, confirmation state and audit event. Include a reason and supporting reference/evidence where the approved operating procedure requires them. Customer statements identify the channel as Cash; internal staff notes and sensitive evidence remain access-controlled.
+1. **Claim submitted (pending, not credited):** the field representative enters the customer's user ID and the amount collected. The server derives authenticated staff identity and submission timestamp; neither may be supplied or overridden by the browser. The representative should submit at the point of collection. If delayed/offline submission is later permitted, store actual collection time separately from server submission time. The claim is restricted to the representative's assigned client scope and excluded from savings balance, progress and contribution totals.
+2. **Cash physically handed over:** the representative hands the cash to the cashier. The cashier opens the pending claim, sees customer name, user ID, active savings account and claimed amount, physically counts the cash, then validates each claim line within an explicit handover batch and records the batch total.
+3. **Cashier validation and credit:** the cashier records the amount physically received and validates, rejects or marks the claim short-received. Only successful cashier validation records cash as received by De Jadon and atomically appends the cash contribution to the shared savings ledger. The customer's balance/history updates after that commit. A cashier cannot validate a claim they submitted, regardless of role or Super Admin permissions.
+4. **Deposit and Finance reconciliation:** Finance separately matches validated office cash against cash register totals and subsequent bank deposits. Deposit reconciliation does not delay a valid customer credit and is separate from cashier receipt validation.
 
-Confirmed cash entries must not be silently edited or deleted. Corrections, duplicate-entry resolution and refunds use linked compensating ledger entries with a reason and authorized actor. Provide Finance with a cash collection register and reconciliation process to compare system-recorded collections with physical cash held and subsequent bank deposits. A staff-recorded collection proves the application's receipt record; it does not by itself prove that cash was deposited into a bank account.
+Each claim must retain a unique claim/receipt reference, client and savings-account IDs, claimant staff ID, server submission time, claimed amount in integer kobo, cashier identity, handover/validation time, actual amount received, outcome, discrepancy reason, batch reference and audit events. Store actual collection time separately if entered. Customer-facing states distinguish **Pending validation**, **Credited**, **Rejected**, **Short-received** and (where exposed) **Deposit reconciled**. Pending claims are not receipts and are not savings contributions.
+
+Credit only the amount physically counted by the cashier. If a claim is ₦10,000 and the cashier receives ₦9,000, only ₦9,000 may be credited; the ₦1,000 variance is retained as an exception for Finance review. The customer must be informed of the amount credited and discrepancy. A rejected or short-received claim must not be silently edited into a different claim.
+
+Maintain pending-claim exposure per representative: total claimed amount, number and age of pending claims, and short-receipt/rejection exceptions. Label it **claimed cash awaiting handover**, not verified cash held by De Jadon.
+
+Use distinct permissions such as `savings.cash.claim` for scoped field claim submission, `savings.cash.receive` for cashier handover/count/validation, and `savings.cash.reconcile` for Finance reconciliation. These are proposed identifiers until implemented. Enforce separation by authenticated person, not role name: a claimant cannot validate their own claim; a cashier cannot validate a claim they submitted; and a person cannot reconcile a batch containing claims they submitted or validated. Super Admin cannot bypass these restrictions. Corrections to credited entries require an independently authorized Finance process and compensating ledger entry; preserve the original claim and ledger entry.
+
+Cashier validation proves physical receipt into De Jadon custody, not bank deposit. Finance retains deposit references/evidence and records shortages, excesses and unresolved differences without silently changing the savings ledger. Customer statements identify Cash; internal notes and sensitive evidence remain access-controlled.
+
+### Cash custody policy status
+
+The default design is a designated office cashier and formal handover; routine personal overnight holding by field representatives is not part of the standard workflow. If management permits overnight holding as an exception, it must be logged, acknowledged by a second person, assigned to a named custodian and covered by a documented handover/deposit deadline and discrepancy process. The exact pending-claim escalation deadline, after-hours procedure, custody/liability rules and deposit service level remain **management approval required**; no deadline is represented as approved policy. Obtain appropriate legal advice before enabling real-money cash custody.
 
 ### Unified balance and daily schedule
 
