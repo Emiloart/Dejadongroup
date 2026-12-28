@@ -6,6 +6,8 @@ import { getAdminProducts } from "@/lib/marketplace-store";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Sales & Marketplace · Admin" };
+
 export default async function AdminProductsPage() {
   const admin = await adminPage("marketplace.products.read"); if (!admin) return null;
   const products = await getAdminProducts();

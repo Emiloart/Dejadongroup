@@ -73,7 +73,7 @@ export function DashboardReferralTools({ username }: { username: string }) {
               <input id="referral-url" readOnly value={referralUrl} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 rounded-card py-3 text-base text-ink outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2 sm:text-sm" />
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
-              <button type="button" onClick={copyLink} className="inline-flex min-h-11 items-center gap-2 rounded-card bg-orangeAction px-4 text-sm font-semibold text-ink hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+              <button type="button" onClick={copyLink} className="inline-flex min-h-11 items-center gap-2 rounded-card bg-orangeAction px-4 text-sm font-semibold text-white hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                 <Copy aria-hidden="true" className="h-4 w-4" /> Copy link
               </button>
               {qrDataUrl ? (

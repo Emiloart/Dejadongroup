@@ -3,6 +3,8 @@ import { PageSection } from "@/components/page-section";
 import { SectionHeader } from "@/components/section-header";
 import { SiteLayout } from "@/components/site-layout";
 
+export const metadata = { title: "Page not found" };
+
 export default function NotFound() {
   return (
     <SiteLayout>

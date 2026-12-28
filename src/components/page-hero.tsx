@@ -18,15 +18,15 @@ type PageHeroProps = {
 export function PageHero({ title, eyebrow, canvasLabel, image, accent = "orange", children, actions }: PageHeroProps) {
   if (image) {
     return (
-      <section className="relative isolate overflow-hidden bg-ink">
-        <HeroBackground image={image} priority />
-        <div className="mx-auto flex min-h-[560px] max-w-7xl items-center px-5 py-16 sm:px-6 sm:py-20 lg:min-h-[640px] lg:px-8 lg:py-24">
-          <div className="max-w-2xl">
-            <SectionHeader title={title} eyebrow={eyebrow} accent={accent} as="h1" inverse textBackdrop>
-              {children}
-            </SectionHeader>
-            {actions ? <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-5">{actions}</div> : null}
-          </div>
+      <section className="hero-layout">
+        <div className="hero-photo">
+          <HeroBackground image={image} sizes="(min-width: 768px) 50vw, 100vw" priority />
+        </div>
+        <div className="hero-copy">
+          <SectionHeader title={title} eyebrow={eyebrow} accent={accent} as="h1" inverse>
+            {children}
+          </SectionHeader>
+          {actions ? <div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div> : null}
         </div>
       </section>
     );

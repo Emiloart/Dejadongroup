@@ -13,8 +13,8 @@ export function AuthPasswordField({ label, hint, className, id, ...props }: Inpu
   return <div>
     <label htmlFor={inputId} className="block text-sm font-semibold">{label}</label>
     <div className="relative mt-2">
-      <input {...props} id={inputId} type={visible ? "text" : "password"} aria-describedby={hint ? `${inputId}-hint` : undefined} className={`${className || authInputClass} !mt-0 pr-14`} />
-      <button type="button" disabled={props.disabled} onClick={() => setVisible(!visible)} aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`} aria-pressed={visible} className="absolute right-1 top-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700">
+      <input {...props} id={inputId} type={visible ? "text" : "password"} aria-describedby={hint ? `${inputId}-hint` : undefined} className={`${className || authInputClass} !mt-0 !pr-14`} />
+      <button type="button" disabled={props.disabled} onClick={() => setVisible(!visible)} aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`} aria-pressed={visible} className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700">
         {visible ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
       </button>
     </div>
@@ -23,5 +23,5 @@ export function AuthPasswordField({ label, hint, className, id, ...props }: Inpu
 }
 
 export function AuthModeTabs({ value, onChange, options }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) {
-  return <div className="flex gap-1 rounded-xl bg-stone-100 p-1">{options.map((option) => <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)} className={`min-h-11 min-w-0 flex-1 rounded-lg px-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700 ${value === option.value ? "bg-white text-ink shadow-sm" : "text-stone-600 hover:text-ink"}`}>{option.label}</button>)}</div>;
+  return <div role="group" aria-label="Account action" className="flex gap-1 rounded-xl bg-stone-100 p-1">{options.map((option) => <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)} className={`min-h-11 min-w-0 flex-1 rounded-lg px-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700 ${value === option.value ? "bg-forest text-white shadow-sm" : "text-stone-600 hover:text-ink"}`}>{option.label}</button>)}</div>;
 }

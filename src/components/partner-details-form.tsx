@@ -1,5 +1,7 @@
 "use client";
 
+import { FormFeedback } from "@/components/form-feedback";
+
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import Image from "next/image";
 import { partnerButtonClass, PartnerField, partnerInputClass, partnerRequest } from "@/components/partner-form-fields";
@@ -36,8 +38,8 @@ export function PartnerDetailsForm({ partner, profile = false, onSaved }: { part
       <PartnerField label="Occupation"><input name="occupation" required maxLength={120} defaultValue={partner.occupation} autoComplete="organization-title" className={partnerInputClass} /></PartnerField>
       <PartnerField label="Origin / Nationality"><input name="nationality" required maxLength={120} defaultValue={partner.nationality} className={partnerInputClass} /></PartnerField>
     </div>
-    {profile ? <section className="border-t border-ink/10 pt-5"><h3 className="text-xl">Change password</h3><p className="mt-2 text-xs leading-6 text-stone-600">Leave the new password blank to keep your current password.</p><div className="mt-4 space-y-5"><PartnerField label="Current password"><input name="currentPassword" type="password" maxLength={128} autoComplete="current-password" className={partnerInputClass} /></PartnerField><div className="grid gap-5 sm:grid-cols-2"><PartnerField label="New password"><input name="newPassword" type="password" minLength={10} maxLength={128} autoComplete="new-password" className={partnerInputClass} /></PartnerField><PartnerField label="Confirm new password"><input name="confirmPassword" type="password" minLength={10} maxLength={128} autoComplete="new-password" className={partnerInputClass} /></PartnerField></div></div></section> : null}
-    {error ? <p role="alert" className="text-sm leading-6 text-red-700">{error}</p> : null}{notice ? <p role="status" className="text-sm text-agriculture">{notice}</p> : null}
+    {profile ? <section className="border-t border-ink/10 pt-5"><h2 className="text-xl">Change password</h2><p className="mt-2 text-xs leading-6 text-stone-600">Leave the new password blank to keep your current password.</p><div className="mt-4 space-y-5"><PartnerField label="Current password"><input name="currentPassword" type="password" maxLength={128} autoComplete="current-password" className={partnerInputClass} /></PartnerField><div className="grid gap-5 sm:grid-cols-2"><PartnerField label="New password"><input name="newPassword" type="password" minLength={10} maxLength={128} autoComplete="new-password" className={partnerInputClass} /></PartnerField><PartnerField label="Confirm new password"><input name="confirmPassword" type="password" minLength={10} maxLength={128} autoComplete="new-password" className={partnerInputClass} /></PartnerField></div></div></section> : null}
+    <FormFeedback error={error} notice={notice} />
     <button type="submit" className={partnerButtonClass}>{busy ? "Saving…" : profile ? "Save profile" : "Save details & choose tier"}</button>
   </fieldset></form>;
 }

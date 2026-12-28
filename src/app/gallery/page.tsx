@@ -41,10 +41,10 @@ export default async function GalleryPage({ searchParams: searchParamsPromise }:
           <nav aria-label="Gallery categories" className="flex flex-wrap gap-2">
             {filters.map((filter) => {
               const selected = category === filter.category;
-              return <Link key={filter.href} href={filter.href} aria-current={selected ? "page" : undefined} className={`rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${selected ? "bg-agriculture text-white" : "bg-stone-100 text-stone-600 hover:bg-agriculture/10 hover:text-agriculture"}`}>{filter.label}</Link>;
+              return <Link key={filter.href} href={filter.href} aria-current={selected ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${selected ? "bg-agriculture text-white" : "bg-stone-100 text-stone-600 hover:bg-agriculture/10 hover:text-agriculture"}`}>{filter.label}</Link>;
             })}
           </nav>
-          <span className="text-sm text-stone-500">{images.length} {images.length === 1 ? "photograph" : "photographs"}</span>
+          <span role="status" className="text-sm text-stone-500">{images.length} {images.length === 1 ? "photograph" : "photographs"}</span>
         </div>
         <div className="mt-7"><GalleryGrid images={images} /></div>
         </div>

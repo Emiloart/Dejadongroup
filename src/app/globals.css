@@ -4,6 +4,11 @@
 
 :root {
   color-scheme: light;
+  scroll-padding-block: 1rem;
+}
+
+:root:has(.site-header) {
+  scroll-padding-top: 6rem;
 }
 
 * {
@@ -18,6 +23,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 a {
@@ -33,22 +39,191 @@ h4 {
 }
 
 ::selection {
-  background: #E2691B;
+  background: #063D30;
   color: #FFFFFF;
 }
 
-:focus-visible {
-  outline: 2px solid #4F7A3D;
-  outline-offset: 4px;
+/* The white inner ring and dark outer edge work on both light and dark surfaces. */
+body :focus-visible {
+  outline: 3px solid #063D30;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px white;
 }
 
-[id] {
-  scroll-margin-top: 7rem;
+body :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=range],[type=color],.sr-only), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.75rem;
+  border-color: #827b74;
 }
 
-.hero-text-backdrop {
-  /* Keep contrast close to the letters and preserve the heading's line height. */
-  text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+body :is(input, textarea)::placeholder {
+  color: #69635e;
+  opacity: 1;
+}
+
+body :where(button, a, summary, label:has(input:is([type=checkbox], [type=radio]))) {
+  touch-action: manipulation;
+}
+
+body :where(input[type=checkbox], input[type=radio]) {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  accent-color: #063D30;
+}
+
+:where(p, dd) > a:not([class*="bg-"]) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset: 0.75rem auto auto 0.75rem;
+  z-index: 60;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background: white;
+  color: #063D30;
+  font-weight: 600;
+}
+
+.site-header nav [aria-current="page"]:not(.bg-orangeAction) {
+  color: #a63b08;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+.site-header nav a.bg-orangeAction[aria-current="page"] {
+  background: #063D30;
+}
+
+@media (max-height: 24rem) {
+  .site-header {
+    position: relative;
+  }
+  :root:has(.site-header) {
+    scroll-padding-top: 1rem;
+  }
+}
+
+.hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: #063D30;
+  color: white;
+}
+
+.hero-photo {
+  position: relative;
+  isolation: isolate;
+  height: clamp(10rem, 52vw, 21rem);
+}
+
+.hero-copy, .hero-controls {
+  padding-inline: 1.25rem;
+}
+
+.hero-copy {
+  align-self: center;
+  padding-block: 2rem;
+}
+
+.hero-copy .hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #ffdbad;
+  line-height: 1.5;
+}
+
+.hero-copy .hero-eyebrow::before {
+  content: "";
+  width: 2rem;
+  height: 2px;
+  background: #ff962e;
+  flex: none;
+}
+
+.hero-copy .hero-title {
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  line-height: 1.07;
+  letter-spacing: -0.035em;
+}
+
+.hero-copy .bg-orangeAction {
+  background: #ff962e;
+  color: #241f19;
+}
+
+.hero-copy .bg-orangeAction:hover {
+  background: #ffb568;
+}
+
+[data-hero-slide] {
+  grid-template-rows: auto 1fr;
+}
+
+[data-hero-slide] .hero-copy {
+  padding-bottom: 6rem;
+}
+
+.hero-controls > div:last-child button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 50%;
+}
+
+.hero-controls button:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+@media (min-width: 48rem) {
+  .hero-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: clamp(31rem, 42vw, 41rem);
+  }
+  [data-hero-slide] {
+    grid-template-rows: 1fr;
+  }
+  [data-hero-slide] .hero-copy {
+    padding-bottom: 7.5rem;
+  }
+  .hero-photo {
+    grid-column: 2;
+    grid-row: 1;
+    height: auto;
+  }
+  .hero-copy, .hero-controls {
+    grid-column: 1;
+    grid-row: 1;
+    padding-inline: max(2rem, (100vw - 76rem) / 2) clamp(2rem, 4vw, 5rem);
+  }
+  .hero-copy {
+    padding-block: clamp(3rem, 5vw, 5rem);
+  }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  body :is(input:not([type=checkbox],[type=radio]), textarea, select) {
+    font-size: 1rem;
+  }
+  body :is(button, summary, label:has(input:is([type=checkbox], [type=radio]))) {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -66,9 +241,7 @@ h4 {
 .admin-workspace :where(input, textarea, button, select, fieldset, label, form, section, article, div) { min-width: 0; }
 .admin-workspace :where(input, textarea, select, button, img) { max-width: 100%; }
 .admin-workspace :where(input, textarea, select, button) { scroll-margin-block: 6rem; }
-.admin-workspace :where(header, aside) :focus-visible { outline-color: white; }
 @media (max-width: 1023px) {
-  .admin-workspace :where(input:not([type=checkbox],[type=radio]), textarea, select) { font-size: 16px; }
   .admin-workspace :where(button, summary, a, label:has(input[type=checkbox]), label:has(input[type=radio])) { min-height: 44px; }
   .admin-workspace :where(button, a) { min-width: 44px; white-space: normal; }
   .admin-workspace nav { flex-wrap: wrap; }

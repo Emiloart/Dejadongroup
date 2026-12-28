@@ -3,7 +3,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { businesses } from "@/lib/site-data";
 import { SocialLinks } from "@/components/social-links";
 
-const footerLinkClass = "inline-flex min-h-10 items-center text-sm leading-6 text-stone-300 transition-colors hover:text-orange-200";
+const footerLinkClass = "inline-flex min-h-11 items-center text-sm leading-6 text-stone-300 transition-colors hover:text-orange-200";
 
 export function SiteFooter() {
   return (
@@ -18,7 +18,7 @@ export function SiteFooter() {
           </div>
           <p className="max-w-md text-sm leading-7 text-stone-300 sm:justify-self-end">Creating opportunities in agriculture, productive land and structured savings.</p>
         </div>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-8 py-8 sm:grid-cols-3 lg:gap-x-20 lg:py-10">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 py-8 sm:grid-cols-3 lg:gap-x-20 lg:py-10">
           <nav aria-label="Footer company">
             <h2 className="font-sans text-sm font-semibold text-white">Company</h2>
             <ul className="mt-3 space-y-1">

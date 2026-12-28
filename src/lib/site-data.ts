@@ -16,7 +16,7 @@ export const mainNavigation: NavItem[] = [
   { label: "Businesses", href: "/businesses" },
   { label: "Marketplace", href: "/marketplace" },
   { label: "Gallery", href: "/gallery" },
-  { label: "Partner Program", href: "/partner-program" },
+  { label: "Partner Programme", href: "/partner-program" },
   { label: "Contact", href: "/contact" },
   { label: "Login", href: "/login" }
 ];
@@ -111,7 +111,7 @@ export const partnerProgramSections = [
 
 export const homeHeroSlides: HeroSlide[] = [
   {
-    eyebrow: "De Jadon Group",
+    eyebrow: "Agriculture, land & savings",
     title: "Welcome to De Jadon Group",
     description: "A Nigerian investment and wealth-creation company focused on creating practical opportunities for individuals, families, businesses and organizations to build and preserve wealth.",
     slotLabel: "De Jadon Group Intro Slot",
@@ -122,7 +122,7 @@ export const homeHeroSlides: HeroSlide[] = [
     secondaryHref: "/contact"
   },
   {
-    eyebrow: "Agriculture",
+    eyebrow: "Our businesses",
     title: "Agriculture",
     description: "Our agriculture business is focused on producing food, creating value, and developing sustainable opportunities from land. Our operations include crop farming, poultry farming, fish farming and maggot farming.",
     slotLabel: "Agriculture Hero Slot",
@@ -134,7 +134,7 @@ export const homeHeroSlides: HeroSlide[] = [
     accent: "green"
   },
   {
-    eyebrow: "Agro-Real Estate",
+    eyebrow: "Our businesses",
     title: "Agro-Real Estate",
     description: "Our agro-real estate business combines land investment and agricultural development, creating opportunities for individuals and investors to own and participate in productive agricultural assets.",
     slotLabel: "Agro-Real Estate Hero Slot",

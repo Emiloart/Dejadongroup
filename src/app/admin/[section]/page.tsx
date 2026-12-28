@@ -10,6 +10,12 @@ import { AdminClientRecords } from "@/components/admin-client-records";
 import { AdminSavings } from "@/components/admin-savings";
 import { AdminSupportDashboard } from "@/components/admin-support-dashboard";
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ section: string }> }) {
+  const { section } = await params;
+  const workspace = adminSubsections.find((item) => item.id === section);
+  return { title: workspace ? workspace.label + " · Admin" : "Admin workspace" };
+}
+
 export default async function AdminSectionPage({ params: paramsPromise }: { params: Promise<{ section: string }> }) {
   const params = await paramsPromise;
   const section = adminSubsections.find((item) => item.id === params.section); if (!section || !section.permission) notFound();

@@ -316,7 +316,7 @@ export function AdminProductManager({ initialProducts, canManage, canPublish }: 
         <section aria-label="Product list" className="mt-8">
           <div className="flex flex-wrap items-center justify-between gap-5 border-b border-ink/10 pb-5">
             <div className="flex flex-wrap gap-1 rounded-card border border-ink/10 bg-white p-1" aria-label="Filter products by visibility">
-              {(["all", "published", "draft", "archived"] as const).map((value) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`min-h-10 rounded px-3 text-sm font-semibold ${filter === value ? "bg-ink text-white" : "text-stone-600 hover:bg-stone-50"}`}>{value === "all" ? "All products" : value === "draft" ? "Drafts" : value === "archived" ? "Archived" : "Published"}<span className="ml-2 text-xs opacity-75">{products.filter((product) => value === "all" || product.status === value).length}</span></button>)}
+              {(["all", "published", "draft", "archived"] as const).map((value) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`min-h-10 rounded px-3 text-sm font-semibold ${filter === value ? "bg-ink text-white" : "text-stone-600 hover:bg-stone-50"}`}>{value === "all" ? "All products" : value === "draft" ? "Drafts" : value === "archived" ? "Archived" : "Published"}<span className="ml-2 text-xs">{products.filter((product) => value === "all" || product.status === value).length}</span></button>)}
             </div>
             <div className="relative w-full sm:w-72">
               <label htmlFor="product-search" className="sr-only">Search products</label>
@@ -333,7 +333,7 @@ export function AdminProductManager({ initialProducts, canManage, canPublish }: 
                     {product.image ? <Image src={product.image} alt={product.imageAlt || product.name} fill sizes="112px" unoptimized className="object-cover" /> : <Package aria-hidden="true" className="h-8 w-8 text-stone-400" />}
                   </div>
                   <div className="min-w-0">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${product.status === "published" ? "bg-green-50 text-green-800" : "bg-stone-100 text-stone-600"}`}>{product.status === "published" ? "Published" : product.status === "archived" ? "Archived" : "Draft"}</span>
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${product.status === "published" ? "bg-green-50 text-green-800" : "bg-stone-100 text-stone-600"}`}>{product.status === "published" ? "Published" : product.status === "archived" ? "Archived" : "Draft"}</span>
                     <h2 className="mt-2 break-words text-xl font-medium">{product.name}</h2>
                     <p className="mt-1 text-xs text-stone-500">{getMarketplaceCategoryName(product.category)}</p>
                   </div>

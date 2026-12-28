@@ -38,8 +38,8 @@ export default async function ProductPage({ params: paramsPromise }: ProductPage
     <SiteLayout>
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-5 py-9 sm:px-6 sm:py-12 lg:px-8 lg:pb-20">
-        <Link href="/marketplace" className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-orangeAction"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to marketplace</Link>
-        <div className="mt-7 grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-start lg:gap-14">
+        <Link href="/marketplace" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-stone-600 hover:text-orangeAction"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to marketplace</Link>
+        <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_0.9fr] lg:items-start lg:gap-14">
           <ProductMedia name={product.name} alt={product.imageAlt} src={product.image || getMarketplaceImage(product.slug)} sizes="(max-width: 1024px) 100vw, 50vw" priority />
           <div>
             <SectionHeader title={product.name} eyebrow={getMarketplaceCategoryName(product.category)} as="h1">
@@ -76,7 +76,7 @@ export default async function ProductPage({ params: paramsPromise }: ProductPage
         <PageSection>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <SectionHeader title="You may also like" />
-            <Link href="/marketplace" className="inline-flex items-center gap-2 text-sm font-semibold text-orangeAction">All products <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+            <Link href="/marketplace" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-orangeAction">All products <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((item) => <ProductCard key={item.slug} product={item} />)}

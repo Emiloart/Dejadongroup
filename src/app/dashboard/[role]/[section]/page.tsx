@@ -4,10 +4,16 @@ import { ClientOverview } from "@/components/client-overview";
 import { ClientSavings } from "@/components/client-savings";
 import { getCurrentClient } from "@/lib/client-auth";
 import { requireClientService } from "@/lib/client-services";
-import { clientServices, servicePaths } from "@/lib/savings-types";
+import { clientServices, serviceLabels, servicePaths } from "@/lib/savings-types";
 import { clientSavingsView } from "@/lib/savings-store";
 import { AdminError } from "@/lib/admin-store";
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ section: string }> }) {
+  const { section } = await params;
+  const service = clientServices.find((item) => servicePaths[item] === section);
+  return { title: service ? serviceLabels[service] + " · Client" : "Client dashboard" };
+}
+
 export default async function ClientServicePage({ params: paramsPromise }: { params: Promise<{ role: string; section: string }> }) {
   const params = await paramsPromise;
   if (params.role !== "client") notFound();

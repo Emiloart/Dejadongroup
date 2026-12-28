@@ -20,6 +20,7 @@
     "test:partner-resources": "node --test scripts/partner-resources.test.cjs scripts/partner-resources.integration.test.mjs",
     "test:support": "node --test scripts/support.integration.test.mjs",
     "test:postgres": "node --test scripts/postgres.integration.test.mjs",
+    "test:ui": "node scripts/ui-check.mjs",
     "test:security": "node --test scripts/attempt-limiter.test.cjs",
     "migrate:admin": "node scripts/migrate-admin.cjs"
   },

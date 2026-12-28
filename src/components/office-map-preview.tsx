@@ -15,7 +15,7 @@ export function OfficeMapPreview({ className = "" }: { className?: string }) {
       />
       <figcaption className="flex items-center justify-between gap-3 px-4 py-3">
         <span className="text-xs text-stone-500">Office area</span>
-        <a href={companyMapHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-orange-700 underline underline-offset-4">
+        <a href={companyMapHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-orange-700 underline underline-offset-4">
           Open in Google Maps
           <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
         </a>

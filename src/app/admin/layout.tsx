@@ -6,7 +6,7 @@ import { isAdminAuthenticated, isAdminConfigured } from "@/lib/admin-auth";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin workspace | De Jadon Group",
+  title: { default: "Admin workspace", template: "%s | De Jadon Group" },
   robots: { index: false, follow: false }
 };
 
