@@ -139,7 +139,7 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
     >
       {slides.length > 1 ? <p id="hero-carousel-instructions" className="sr-only">Use the left and right arrow keys to change slides. Focusing a slide pauses automatic rotation.</p> : null}
       {slides.length > 1 ? <p className="sr-only" aria-live={isPlaying ? "off" : "polite"} aria-atomic="true">{slide.title}</p> : null}
-      <div className="grid">
+      <div className="grid grid-cols-1">
         {slides.map((item, index) => {
           const active = activeSlide === index;
           const visible = active || outgoingSlide === index;
@@ -186,7 +186,7 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
           );
         })}
         {slides.length > 1 ? (
-          <div className="hero-controls relative z-20 col-start-1 row-start-1 flex w-full items-center justify-between gap-2 self-end pb-5 md:w-1/2 md:pb-8">
+          <div className="hero-controls relative z-20 col-start-1 row-start-1 flex w-full min-w-0 items-center justify-between gap-2 self-end pb-5 md:w-1/2 md:pb-8">
             <div className="flex min-w-0 items-center" role="group" aria-label="Choose a slide">
               {slides.map((item, index) => (
                 <button

@@ -28,6 +28,7 @@ Seven areas share one permission-aware administrative shell: Customer Support, M
 - [Supplied photographs, official socials and text backdrops](docs/content/supplied-photos-and-socials.md)
 - [Sitemap, domain configuration, favicons and FAQ navigation](docs/search-indexing.md)
 - [Release verification and limitations](docs/admin/release.md)
+- [Interface audit, accessibility findings and browser verification](docs/ui-ux-audit.md)
 
 ## Current infrastructure state
 
@@ -72,3 +73,5 @@ npm run test:postgres
 ```
 
 Run the relevant test suites after a production build. Integration suites use isolated temporary data and test-only provider interception; they must not charge real customers or send real verification email. PostgreSQL migration acceptance additionally requires database-backed integration tests and backup/restore verification, not only the existing JSON-storage suites.
+
+For browser checks, set `MOBILE_PLAYWRIGHT` to a local Playwright package with a matching Chromium installation. Run `npm run test:ui` for the public site, client and staff flows. The same variable enables touch-based cash and bank-transfer checks in `npm run test:postgres`.

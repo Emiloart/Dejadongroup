@@ -47,6 +47,12 @@ async function scan(page) {
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 
+async function checkKeyboardRegion(page, name) {
+  const region = page.getByRole("region", { name, exact: true });
+  await region.focus();
+  assert.ok(await region.evaluate((el) => el.tabIndex === 0 && el === document.activeElement), name);
+}
+
 async function publicSite() {
   const page = await openPage();
   await visit(page, "/");
@@ -58,6 +64,11 @@ async function publicSite() {
   await button(page, "Play slideshow").or(button(page, "Pause slideshow")).waitFor();
   if (await button(page, "Pause slideshow").isVisible()) await button(page, "Pause slideshow").tap();
   await button(page, "Play slideshow").waitFor();
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const control of ["Previous slide", "Next slide", "Play slideshow"]) {
+    const bounds = await button(page, control).boundingBox();
+    assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 320, control + " must fit at 320px");
+  }
   await button(page, "Next slide").tap();
   await page.getByRole("heading", { level: 1, name: "Agriculture" }).waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -174,6 +185,7 @@ async function clientPortal() {
   await button(page, "Send request").tap();
   await page.getByRole("heading", { name: "Second question" }).waitFor();
   assert.equal(await page.locator("#support-reply").inputValue(), "");
+  await checkKeyboardRegion(page, "Request list");
   await page.getByRole("button", { name: /Client service question/ }).tap();
   await page.getByRole("heading", { name: "Client service question" }).waitFor();
   assert.equal(await page.locator("#support-reply").inputValue(), "Unsent first reply");
@@ -199,11 +211,23 @@ async function staffWorkspace() {
   await page.getByRole("button", { name: /^Menu/ }).tap();
   const workspaces = page.getByRole("navigation", { name: "Staff workspaces" });
   await workspaces.getByText("Customer Support").tap();
+  await checkKeyboardRegion(page, "Requests in queue");
   await page.getByRole("button", { name: /Client service question/ }).tap();
   await button(page, "Take request").tap();
   await page.getByLabel("Reply to customer").fill("Your services have been checked.");
+  await page.locator("#support-internal-note").fill("First request only");
+  await page.getByRole("button", { name: /Second question/ }).tap();
+  const details = page.getByRole("region", { name: "Support request details" });
+  await details.getByRole("heading", { name: "Second question" }).waitFor();
+  assert.equal(await page.locator("#support-agent-reply").inputValue(), "");
+  assert.equal(await page.locator("#support-internal-note").inputValue(), "");
+  await page.getByRole("button", { name: /Client service question/ }).tap();
+  await details.getByRole("heading", { name: "Client service question" }).waitFor();
+  assert.equal(await page.locator("#support-agent-reply").inputValue(), "Your services have been checked.");
+  assert.equal(await page.locator("#support-internal-note").inputValue(), "First request only");
   await button(page, "Send reply").tap();
   await page.getByText("Your reply has been sent.").waitFor();
+  await checkKeyboardRegion(page, "Support message history");
   await scan(page);
   await visit(page, "/admin/clients");
   await page.getByLabel("Search clients").fill("no results");

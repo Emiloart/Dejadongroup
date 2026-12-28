@@ -226,6 +226,20 @@ html:has(dialog[open]) {
   }
 }
 
+@media (forced-colors: active) {
+  button[aria-pressed="true"], nav [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+    text-decoration: underline;
+  }
+  .hero-controls [aria-current="true"] span {
+    border-block: 3px solid Highlight;
+  }
+  .hero-controls [aria-label^="Show"]:not([aria-current]) span {
+    border-top: 2px solid ButtonText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
