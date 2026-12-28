@@ -9,6 +9,7 @@ type HeroBackgroundProps = {
   onError?: ImageProps["onError"];
   loading?: ImageProps["loading"];
   fetchPriority?: ImageProps["fetchPriority"];
+  sizes?: string;
 };
 
 export function HeroBackground({ image, priority = false, ...imageProps }: HeroBackgroundProps) {

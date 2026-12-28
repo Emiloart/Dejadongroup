@@ -20,6 +20,7 @@
     "test:partner-resources": "node --test scripts/partner-resources.test.cjs scripts/partner-resources.integration.test.mjs",
     "test:support": "node --test scripts/support.integration.test.mjs",
     "test:postgres": "node --test scripts/postgres.integration.test.mjs",
+    "test:ui": "node scripts/ui-check.mjs",
     "test:security": "node --test scripts/attempt-limiter.test.cjs",
     "migrate:admin": "node scripts/migrate-admin.cjs"
   },
@@ -42,6 +43,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "autoprefixer": "^10.4.20",
+    "axe-core": "4.12.1",
     "eslint": "^8.57.1",
     "eslint-config-next": "15.5.28",
     "postcss": "8.5.32",

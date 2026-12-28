@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { FormFeedback } from "@/components/form-feedback";
+
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Plus, Copy, KeyRound, Save, Trash2 } from "lucide-react";
 import { clientDate, processStatuses, withdrawalStatuses, type AdminClient, type ClientDetails, type ClientWithdrawal } from "@/lib/client-types";
 import type { Permission } from "@/lib/admin-permissions";
@@ -45,7 +47,11 @@ export function AdminClientManager({ initialClients, permissions = [] }: { initi
   const selected = clients.find((client) => client.id === selectedId);
   const filtered = clients.filter((client) => `${client.id} ${client.fullName} ${client.email} ${client.propertyReference}`.toLowerCase().includes(search.trim().toLowerCase()));
 
+  const editorHeading = useRef<HTMLHeadingElement>(null);
+
   function select(client?: AdminClient) {
+    if (dirty && !window.confirm("Discard unsaved changes to this client record?")) return;
+    requestAnimationFrame(() => editorHeading.current?.focus());
     setSelectedId(client?.id || null); setDraft(draftFor(client)); setDirty(false); setError(""); setNotice(""); setIssuedToken(null);
   }
   function change<K extends keyof Draft>(key: K, value: Draft[K]) {
@@ -89,14 +95,13 @@ export function AdminClientManager({ initialClients, permissions = [] }: { initi
     <div className="mt-8 grid items-start gap-7 xl:grid-cols-[240px_minmax(0,1fr)]">
       <aside aria-label="Client records" className="min-w-0 rounded-card border border-ink/10 bg-white p-4">
         <label className="block text-xs font-semibold">Search clients<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Client ID, name, email or reference" className={inputClass} /></label>
-        <p className="mt-4 text-xs text-stone-500">{clients.length} client {clients.length === 1 ? "record" : "records"}</p>
+        <p role="status" className="mt-4 text-xs text-stone-500">{filtered.length} client {filtered.length === 1 ? "record" : "records"}</p>
         <div className="mt-3 max-h-72 space-y-1 overflow-y-auto xl:max-h-[65vh]">{filtered.map((client) => <button key={client.id} type="button" disabled={busy} aria-pressed={selectedId === client.id} onClick={() => select(client)} className={`block w-full rounded-card border-l-2 px-3 py-3 text-left ${selectedId === client.id ? "border-orangeAction bg-orange-50" : "border-transparent hover:bg-stone-50"}`}><span className="block break-words text-sm font-semibold">{client.fullName}</span><span className="mt-1 block break-all font-mono text-xs">{client.id}</span><span className="mt-1 block break-all text-xs leading-5 text-stone-600">{client.email || "Email chosen on activation"}</span><span className="mt-2 block text-xs text-stone-500">{client.activatedAt ? client.verified ? "Active account" : "Access suspended" : client.verified ? "Verified · awaiting activation" : "Awaiting verification"}</span></button>)}{!filtered.length ? <p className="py-4 text-sm leading-6 text-stone-500">{clients.length ? "No matching clients." : "Add your first client record to get started."}</p> : null}</div>
       </aside>
       <div className="min-w-0 rounded-card border border-ink/10 bg-white p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl">{selected ? selected.fullName : "New client record"}</h2><span className="text-xs text-stone-500">{dirty ? "Unsaved changes" : selected ? "Saved record" : "Not saved yet"}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 ref={editorHeading} tabIndex={-1} className="text-2xl">{selected ? selected.fullName : "New client record"}</h2><span className="text-xs text-stone-500">{dirty ? "Unsaved changes" : selected ? "Saved record" : "Not saved yet"}</span></div>
         {selected && <p className="mt-2 break-all text-sm">Client ID <strong className="select-all font-mono">{selected.id}</strong></p>}
-        {error ? <p role="alert" className="mt-5 rounded-card bg-red-50 p-4 text-sm leading-7 text-red-800">{error}</p> : null}
-        {notice ? <p role="status" className="mt-5 rounded-card bg-green-50 p-4 text-sm leading-7 text-green-800">{notice}</p> : null}
+        <FormFeedback error={error} notice={notice} />
         <form onSubmit={save} className="mt-7">
           <fieldset disabled={busy} className="min-w-0 space-y-8">
             <legend className="sr-only">Client details</legend>

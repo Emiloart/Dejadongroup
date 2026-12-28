@@ -7,6 +7,10 @@ import { getCurrentPartnerView } from "@/lib/partner-api";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ role: string }> }) {
+  return { title: ((await params).role === "client" ? "Client" : "Partner") + " support" };
+}
+
 export default async function DashboardSupportPage({ params: paramsPromise }: { params: Promise<{ role: string }> }) {
   const { role } = await paramsPromise;
   if (role === "client") {

@@ -1,4 +1,3 @@
-import { HeroText } from "@/components/hero-text";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { AgricultureStory } from "@/components/agriculture-story";
@@ -47,7 +46,7 @@ export default function AgriculturePage() {
           </>
         }
       >
-        <p><HeroText>Our agriculture business brings together crop farming, poultry, fishery and Black Soldier Fly farming. We focus on productive land, practical agricultural work and the food that connects farms to everyday life.</HeroText></p>
+        <p>Our agriculture business brings together crop farming, poultry, fishery and Black Soldier Fly farming. We focus on productive land, practical agricultural work and the food that connects farms to everyday life.</p>
       </PageHero>
       <PageSection tinted>
         <AgricultureStory />

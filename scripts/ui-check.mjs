@@ -1,0 +1,265 @@
+// Run after a production build with MOBILE_PLAYWRIGHT pointing to a local Playwright installation.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import support from "./partner-test-support.cjs";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.MOBILE_PLAYWRIGHT || "playwright");
+const axeSource = await readFile(require.resolve("axe-core/axe.min.js"), "utf8");
+const harness = await support.startPartnerHarness();
+const { origin } = harness;
+let browser;
+const errors = [];
+
+async function openPage() {
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  page.on("pageerror", (error) => errors.push(page.url() + " " + error.message));
+  return page;
+}
+
+async function visit(page, path) {
+  const response = await page.goto(origin + path, { waitUntil: "load", timeout: 30000 });
+  assert.equal(response.status(), 200, path);
+  await page.locator("main").waitFor();
+  await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
+}
+
+async function scan(page) {
+  const path = new URL(page.url()).pathname;
+  const heading = page.getByRole("heading", { level: 1 });
+  await heading.first().waitFor();
+  assert.equal(await heading.count(), 1, path);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, path);
+  if (!await page.evaluate(() => !!window.axe)) await page.evaluate(axeSource);
+  const violations = await page.evaluate(async () => (await window.axe.run(document, {
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
+    resultTypes: ["violations"]
+  })).violations.map(({ id, nodes }) => [id, nodes.map((node) => node.target)]));
+  assert.deepEqual(violations, [], path + " " + JSON.stringify(violations));
+}
+
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+
+async function checkKeyboardRegion(page, name) {
+  const region = page.getByRole("region", { name, exact: true });
+  await region.focus();
+  assert.ok(await region.evaluate((el) => el.tabIndex === 0 && el === document.activeElement), name);
+}
+
+async function publicSite() {
+  const page = await openPage();
+  await visit(page, "/");
+  assert.equal(await page.locator("a[href^='/admin']").count(), 0);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute("href")), "#main-content");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "main-content");
+  await button(page, "Play slideshow").or(button(page, "Pause slideshow")).waitFor();
+  if (await button(page, "Pause slideshow").isVisible()) await button(page, "Pause slideshow").tap();
+  await button(page, "Play slideshow").waitFor();
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const control of ["Previous slide", "Next slide", "Play slideshow"]) {
+    const bounds = await button(page, control).boundingBox();
+    assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 320, control + " must fit at 320px");
+  }
+  await button(page, "Next slide").tap();
+  await page.getByRole("heading", { level: 1, name: "Agriculture" }).waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button(page, "Play slideshow").waitFor({ state: "detached" });
+  const hero = page.getByRole("region", { name: "Discover De Jadon Group" });
+  await hero.press("ArrowLeft");
+  await page.getByRole("heading", { level: 1, name: "Welcome to De Jadon Group" }).waitFor();
+  await scan(page);
+  await button(page, "Open navigation").tap();
+  await button(page, "Show business pages").tap();
+  await page.getByRole("navigation", { name: "Mobile navigation" }).getByText("Flexisave").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await button(page, "Open navigation").evaluate((el) => el === document.activeElement), true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const businesses = button(page, "Businesses");
+  await businesses.press("ArrowDown");
+  await page.waitForFunction(() => document.activeElement.textContent === "All Businesses");
+  await page.keyboard.press("Escape");
+  assert.equal(await businesses.evaluate((el) => el === document.activeElement), true);
+  await scan(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole("link", { name: "Agriculture frequently asked questions", exact: true }).tap();
+  await page.waitForURL("**/businesses/agriculture#faqs");
+  const faq = page.locator("#faqs details").first();
+  await faq.locator("summary").tap();
+  await faq.locator("p").waitFor();
+  await visit(page, "/gallery");
+  const firstPhoto = page.getByRole("link", { name: /^Enlarge photo/ }).first();
+  await firstPhoto.tap();
+  const viewer = page.getByRole("dialog", { name: "Photo viewer" });
+  await viewer.waitFor();
+  await button(page, "Next photo").tap();
+  await viewer.getByText(/^2 of /).waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await viewer.getByText(/^1 of /).waitFor();
+  await page.keyboard.press("Escape");
+  await viewer.waitFor({ state: "hidden" });
+  assert.equal(await firstPhoto.evaluate((el) => document.activeElement === el), true);
+  await visit(page, "/marketplace");
+  const filters = page.getByRole("navigation", { name: "Product categories" });
+  await filters.getByText("Crops").tap();
+  await page.getByText("No products in this category yet").waitFor();
+  await filters.getByText("Fish products").tap();
+  await page.getByRole("link", { name: /Fish Heads/ }).tap();
+  await page.getByRole("link", { name: "Back to marketplace" }).waitFor();
+  await scan(page);
+  await visit(page, "/login");
+  await button(page, "Client").tap();
+  await button(page, "Show password").tap();
+  assert.equal(await page.getByLabel("Password", { exact: true }).getAttribute("type"), "text");
+  await button(page, "Activate account").tap();
+  await page.getByLabel("De Jadon Group token").waitFor();
+  await scan(page);
+  await visit(page, "/login?mode=signup");
+  await page.getByLabel("Full name").fill("Test Partner");
+  await page.locator('input[name="email"]').fill("partner@example.test");
+  await page.locator('input[name="password"]').fill("first-pass-example");
+  await page.locator('input[name="confirmPassword"]').fill("other-pass-example");
+  await button(page, "Create account & verify email").tap();
+  await page.getByRole("alert").filter({ hasText: "Passwords do not match." }).waitFor();
+  assert.ok(await page.locator('main [role="alert"]').evaluate((el) => el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= innerHeight));
+  await visit(page, "/");
+  await page.locator("#newsletter-email").fill("subscriber@example.test");
+  await page.locator('#newsletter input[name="consent"]').check();
+  await button(page, "Subscribe").tap();
+  await page.locator('#newsletter [role="status"]').waitFor();
+  await page.context().close();
+}
+
+async function clientPortal() {
+  const cookie = await harness.adminSession();
+  const email = "ui-client@example.test";
+  const client = (await harness.json(await harness.request("/api/admin/clients", {
+    cookie, method: "POST", body: { fullName: "Test Client", email, verified: true, withdrawals: [] }
+  }), 201)).client;
+  const issued = await harness.json(await harness.request("/api/admin/clients/" + client.id + "/token", {
+    cookie, method: "POST", body: { action: "issue" }
+  }));
+  for (const service of ["flexisave", "food_package_savings"]) {
+    await harness.json(await harness.request("/api/admin/clients/" + client.id + "/services", {
+      cookie, method: "POST", body: { service, status: "enabled", reason: "Isolated UI verification" }
+    }));
+  }
+  const page = await openPage();
+  await visit(page, "/login?role=client");
+  await button(page, "Activate account").tap();
+  await page.getByLabel("De Jadon Group token").fill(issued.token);
+  await page.locator('input[name="email"]').fill(email);
+  for (const label of ["Password", "Confirm password"]) {
+    await page.getByLabel(label, { exact: true }).fill("ui-test-client-password");
+  }
+  await page.locator("form button[type=submit]").tap();
+  await page.waitForURL("**/dashboard/client");
+  await page.getByRole("heading", { name: "Your client account" }).waitFor();
+  await scan(page);
+  await page.getByRole("button", { name: /^Menu/ }).tap();
+  await page.getByRole("button", { name: /^partner$/i }).tap();
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.getByRole("navigation", { name: "Client account pages" }).getByText("Support").tap();
+  await button(page, "New request").tap();
+  await page.getByLabel("Subject").fill("Client service question");
+  await page.getByPlaceholder("Describe what you need help with.").fill("Please check my assigned services.");
+  await button(page, "Send request").tap();
+  await page.getByText("Your request has been sent to De Jadon Support.").waitFor();
+  await page.getByRole("button", { name: /Client service question/ }).tap();
+  await page.waitForFunction(() => document.activeElement.getAttribute("aria-label") === "Support conversation");
+  await scan(page);
+  await page.locator("#support-reply").fill("Unsent first reply");
+  await button(page, "New request").tap();
+  await page.getByLabel("Subject").fill("Second question");
+  await page.getByPlaceholder("Describe what you need help with.").fill("Please check my contact details.");
+  await button(page, "Send request").tap();
+  await page.getByRole("heading", { name: "Second question" }).waitFor();
+  assert.equal(await page.locator("#support-reply").inputValue(), "");
+  await checkKeyboardRegion(page, "Request list");
+  await page.getByRole("button", { name: /Client service question/ }).tap();
+  await page.getByRole("heading", { name: "Client service question" }).waitFor();
+  assert.equal(await page.locator("#support-reply").inputValue(), "Unsent first reply");
+  for (const section of ["agro-real-estate", "flexisave", "food-package-savings", "profile"]) {
+    await visit(page, "/dashboard/client/" + section);
+    await scan(page);
+  }
+  await page.context().close();
+}
+
+async function staffWorkspace() {
+  const page = await openPage();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await visit(page, "/admin");
+  await page.locator("#admin-email").fill(harness.owner.email);
+  await page.locator("#admin-password").fill(harness.owner.password);
+  await button(page, "Sign in").tap();
+  await page.getByRole("heading", { name: /Welcome,/ }).waitFor();
+  await button(page, "Confirm password for sensitive actions").tap();
+  await page.getByLabel("Current administrator password", { exact: true }).fill(harness.owner.password);
+  await button(page, "Confirm password").tap();
+  await page.getByText("Password confirmed for ten minutes.").waitFor();
+  await page.getByRole("button", { name: /^Menu/ }).tap();
+  const workspaces = page.getByRole("navigation", { name: "Staff workspaces" });
+  await workspaces.getByText("Customer Support").tap();
+  await checkKeyboardRegion(page, "Requests in queue");
+  await page.getByRole("button", { name: /Client service question/ }).tap();
+  await button(page, "Take request").tap();
+  await page.getByLabel("Reply to customer").fill("Your services have been checked.");
+  await page.locator("#support-internal-note").fill("First request only");
+  await page.getByRole("button", { name: /Second question/ }).tap();
+  const details = page.getByRole("region", { name: "Support request details" });
+  await details.getByRole("heading", { name: "Second question" }).waitFor();
+  assert.equal(await page.locator("#support-agent-reply").inputValue(), "");
+  assert.equal(await page.locator("#support-internal-note").inputValue(), "");
+  await page.getByRole("button", { name: /Client service question/ }).tap();
+  await details.getByRole("heading", { name: "Client service question" }).waitFor();
+  assert.equal(await page.locator("#support-agent-reply").inputValue(), "Your services have been checked.");
+  assert.equal(await page.locator("#support-internal-note").inputValue(), "First request only");
+  await button(page, "Send reply").tap();
+  await page.getByText("Your reply has been sent.").waitFor();
+  await checkKeyboardRegion(page, "Support message history");
+  await scan(page);
+  await visit(page, "/admin/clients");
+  await page.getByLabel("Search clients").fill("no results");
+  await page.getByText("No matching clients.").waitFor();
+  await page.getByLabel("Search clients").fill("Test Client");
+  await page.getByRole("button", { name: /Test Client/ }).tap();
+  await page.waitForFunction(() => document.activeElement.tagName === "H2");
+  await scan(page);
+  await visit(page, "/admin/products");
+  await button(page, "Add product").tap();
+  await button(page, "Save draft").tap();
+  await page.getByText("Enter a product name.").waitFor();
+  await page.locator("#product-name").fill("UI test product");
+  await page.locator("#product-summary").fill("Product description for UI checks.");
+  await page.locator("#product-image").setInputFiles("src/app/apple-icon.png");
+  await page.locator("#product-image-alt").fill("Test icon");
+  await button(page, "Save draft").tap();
+  await page.getByText("UI test product is saved as a draft.").waitFor();
+  await scan(page);
+  await page.context().close();
+}
+
+try {
+  browser = await chromium.launch({ executablePath: chromium.executablePath() });
+  await publicSite();
+  console.log("Public navigation, carousel, FAQ, photo viewer, filters, forms and newsletter passed.");
+  await clientPortal();
+  console.log("Client activation, dashboard, role dialog, services and support passed.");
+  await staffWorkspace();
+  console.log("Staff sign-in, password confirmation, support reply, search and draft photo upload passed.");
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  await harness.close();
+}

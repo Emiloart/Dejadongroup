@@ -17,23 +17,24 @@ export default async function LoginPage({ searchParams: searchParamsPromise }: L
   return (
     <SiteLayout>
       <section className="bg-warm">
-        <div className="mx-auto grid max-w-7xl items-start gap-8 px-5 py-10 sm:px-6 sm:py-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16 lg:px-8 lg:py-20">
+        <div className="mx-auto grid max-w-7xl items-start gap-4 px-4 py-5 sm:max-w-2xl sm:px-6 sm:py-8 lg:max-w-7xl lg:grid-cols-[0.92fr_1.08fr] lg:gap-16 lg:px-8 lg:py-20">
           <div className="lg:pt-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-700">Welcome to De Jadon Group</p>
-            <h1 className="mt-4 max-w-lg text-3xl leading-tight sm:text-5xl">Your De Jadon workspace.</h1>
-            <p className="mt-3 max-w-md text-sm leading-7 text-stone-600 sm:mt-4 sm:text-base">Stay connected to your plans, your partnership and the next step in your journey.</p>
-            <div className="relative isolate mt-8 hidden aspect-[1.65] overflow-hidden rounded-2xl border border-ink/10 bg-ink sm:block">
-              <HeroBackground image={heroMedia.main} />
+            <p className="hidden text-xs font-semibold lg:block uppercase tracking-[0.2em] text-orange-700">Welcome to De Jadon Group</p>
+            <h1 className="max-w-lg text-3xl leading-tight lg:mt-4 lg:text-5xl">Account access</h1>
+            <p className="mt-4 hidden max-w-md leading-7 text-stone-600 lg:block">Choose Partner for membership and referrals, or Client for your property and savings plans.</p>
+            <div className="relative isolate mt-8 hidden aspect-[1.65] overflow-hidden rounded-2xl border border-ink/10 bg-ink lg:block">
+              <HeroBackground image={heroMedia.main} sizes="(min-width: 1024px) 45vw, 1px" />
             </div>
-            <div className="mt-7 hidden gap-5 sm:grid sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div className="mt-7 hidden gap-5 lg:grid lg:grid-cols-1 xl:grid-cols-2">
               <div className="flex gap-3"><KeyRound aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-agriculture" /><p className="text-xs leading-6 text-stone-600"><span className="block font-semibold text-ink">Client access</span>Activate with the token supplied by our team.</p></div>
               <div className="flex gap-3"><MailCheck aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-agriculture" /><p className="text-xs leading-6 text-stone-600"><span className="block font-semibold text-ink">Partner registration</span>Verify your email, add your details and choose a tier.</p></div>
             </div>
-            <Link href="/contact" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-orange-700 hover:underline">Need a hand? Talk to our team<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+            <Link href="/contact" className="mt-6 hidden min-h-11 lg:inline-flex items-center gap-2 text-sm font-semibold text-orange-700 hover:underline">Need a hand? Talk to our team<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
           </div>
-          <div className="min-w-0 rounded-2xl border border-ink/10 bg-white p-5 shadow-[0_12px_48px_-28px_rgba(36,31,25,0.3)] sm:p-8 lg:p-9">
+          <div className="min-w-0 rounded-2xl border border-ink/10 bg-white p-4 shadow-[0_12px_48px_-28px_rgba(36,31,25,0.3)] sm:p-8 lg:p-9">
             <PortalAuthForm initialRole={initialRole} initialMode={searchParams?.mode === "signup" ? "signup" : "signin"} referral={searchParams?.ref} nextPath={searchParams?.next} />
           </div>
+          <Link href="/contact" className="inline-flex min-h-11 items-center justify-center text-sm font-semibold text-orangeAction underline lg:hidden">Need help? Contact our team</Link>
         </div>
       </section>
     </SiteLayout>

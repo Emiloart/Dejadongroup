@@ -56,15 +56,15 @@ export default function ContactPage() {
             <dl className="mt-8 space-y-7 text-base leading-7">
               <div>
                 <dt className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">Phone</dt>
-                <dd><a className="text-lg text-ink underline decoration-ink/20 underline-offset-4 hover:text-orangeAction" href="tel:+2348070458759">08070458759</a></dd>
+                <dd><a className="inline-flex min-h-11 items-center text-lg text-ink underline decoration-ink/20 underline-offset-4 hover:text-orangeAction" href="tel:+2348070458759">08070458759</a></dd>
               </div>
               <div>
                 <dt className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">WhatsApp marketplace / sales support</dt>
-                <dd><a href={salesWhatsapp.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-lg text-ink underline decoration-ink/20 underline-offset-4 hover:text-orangeAction"><SocialIcon platform="whatsapp" className="h-5 w-5 shrink-0" />{salesWhatsapp.phone}</a></dd>
+                <dd><a href={salesWhatsapp.href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 text-lg text-ink underline decoration-ink/20 underline-offset-4 hover:text-orangeAction"><SocialIcon platform="whatsapp" className="h-5 w-5 shrink-0" />{salesWhatsapp.phone}</a></dd>
               </div>
               <div>
                 <dt className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">Email</dt>
-                <dd><a className="break-words text-lg text-ink underline decoration-ink/20 underline-offset-4 hover:text-orangeAction" href={`mailto:${emailAddress}`}>{emailAddress}</a></dd>
+                <dd><a className="inline-flex min-h-11 items-center break-words text-lg text-ink underline decoration-ink/20 underline-offset-4 hover:text-orangeAction" href={`mailto:${emailAddress}`}>{emailAddress}</a></dd>
               </div>
               <div>
                 <dt className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">Office</dt>

@@ -193,9 +193,9 @@ export function AdminCash({ permissions }: { permissions: Permission[] }) {
             <fieldset disabled={busy || !view?.enabled || !customers.size} className="min-w-0 space-y-4">
               <AdminField label="Assigned customer">
                 <select value={eligible.length ? client : ""} className={adminInput} onChange={(e) => chooseCustomer(e.target.value)}>
-                  <option value="">Choose a customer or enter their ID below</option>
+                  <option value="">Choose a customer</option>
                   {[...customers].map(([id, name]) => (
-                    <option value={id} key={id}>{name} · {id}</option>
+                    <option value={id} key={id}>{name} · {id.slice(-6)}</option>
                   ))}
                 </select>
               </AdminField>
@@ -217,7 +217,7 @@ export function AdminCash({ permissions }: { permissions: Permission[] }) {
               </AdminField>
               <fieldset key={account?.id || "unselected"} disabled={!account} className="min-w-0 space-y-4">
                 <Amount label="Amount collected (₦)" />
-                {account && <p className="break-words text-sm font-semibold">{account.fullName} · {serviceLabels[account.service]}</p>}
+                {account && <p className="break-words text-sm font-semibold">{account.fullName} · {serviceLabels[account.service]}<span className="mt-1 block select-all break-all font-mono text-xs font-normal">Client ID {account.clientId}</span><span className="mt-1 block select-all break-all font-mono text-xs font-normal">Account ID {account.id}</span></p>}
                 <Confirm label="Submit pending claim" />
               </fieldset>
             </fieldset>

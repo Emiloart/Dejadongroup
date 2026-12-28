@@ -15,5 +15,5 @@ export function ClientSignOut() {
       router.replace("/login?role=client"); router.refresh();
     } catch { setError("Could not sign out. Try again."); setBusy(false); }
   }
-  return <div><button type="button" onClick={signOut} disabled={busy} className="min-h-11 text-sm font-semibold text-orangeAction hover:underline disabled:opacity-50">{busy ? "Signing out…" : "Sign out"}</button>{error ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}</div>;
+  return <div><button type="button" onClick={signOut} disabled={busy} className="min-h-11 text-sm font-semibold text-orangeAction group-[.account-nav]:text-orange-200 hover:underline disabled:opacity-50">{busy ? "Signing out…" : "Sign out"}</button>{error ? <p role="alert" className="text-xs text-red-700 group-[.account-nav]:text-red-200">{error}</p> : null}</div>;
 }

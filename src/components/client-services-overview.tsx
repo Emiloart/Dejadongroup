@@ -26,5 +26,5 @@ export async function ClientServicesOverview({ client }: { client: ClientDetails
         </div>
       )}
     </article>;
-  }))}{!assignments.length ? <p className="text-sm leading-7 text-stone-600">No services have been assigned yet. Contact De Jadon Group for assistance.</p> : null}</section>{assignments.some((item) => item.service === "agro_real_estate" && item.status === "enabled") ? <ClientOverview client={client} /> : null}</>;
+  }))}{!assignments.length ? <p className="text-sm leading-7 text-stone-600">No services have been assigned yet. Contact De Jadon Group for assistance.</p> : null}</section>{assignments.some((item) => item.service === "agro_real_estate" && item.status === "enabled") ? <ClientOverview client={client} embedded /> : null}</>;
 }

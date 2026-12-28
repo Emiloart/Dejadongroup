@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { heroMedia } from "@/lib/hero-media";
 import { ButtonLink } from "@/components/button-link";
 import { HeroBackground } from "@/components/hero-background";
-import { HeroText } from "@/components/hero-text";
 import type { HeroSlide } from "@/types/site";
 
 const slideDelay = 7500;
@@ -24,13 +23,12 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [imageSlides, setImageSlides] = useState<number[]>([0]);
   const [readySlides, setReadySlides] = useState<number[]>([]);
   const [isHovered, setIsHovered] = useState(false);
-  const [hasFocus, setHasFocus] = useState(false);
-  const [hasInteracted, setHasInteracted] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [pageVisible, setPageVisible] = useState(true);
-  const touchStartX = useRef<number | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const slide = slides[activeSlide] ?? slides[0];
-  const isPlaying = slides.length > 1 && !isHovered && !hasFocus && !hasInteracted && !reducedMotion && pageVisible && readySlides.includes(activeSlide);
+  const isPlaying = slides.length > 1 && !isHovered && !paused && !reducedMotion && pageVisible && readySlides.includes(activeSlide);
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -49,7 +47,7 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
   function prepareSlide(index: number, manual: boolean) {
     if (!slides.length) return;
     const target = (index + slides.length) % slides.length;
-    if (manual) setHasInteracted(true);
+    if (manual) setPaused(true);
     setImageSlides((current) => current.includes(target) ? current : [...current, target]);
     setPendingSlide(target === activeSlide ? null : { index: target, manual });
   }
@@ -103,17 +101,15 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   return (
     <section
-      className="relative isolate overflow-hidden bg-ink text-white focus-visible:outline-white focus-visible:-outline-offset-4"
+      className="relative isolate overflow-hidden bg-forest text-white focus-visible:outline-white focus-visible:-outline-offset-4"
       aria-label="Discover De Jadon Group"
       aria-roledescription="carousel"
       aria-describedby={slides.length > 1 ? "hero-carousel-instructions" : undefined}
       tabIndex={slides.length > 1 ? 0 : undefined}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      onClickCapture={() => setHasInteracted(true)}
-      onFocusCapture={() => setHasFocus(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+      onFocusCapture={(event) => {
+        if (!(event.target as HTMLElement).closest("[data-rotation]")) setPaused(true);
       }}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -126,22 +122,24 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
         }
       }}
       onTouchStart={(event) => {
-        setHasInteracted(true);
-        touchStartX.current = event.touches[0]?.clientX ?? null;
+        if ((event.target as HTMLElement).closest("button")) return;
+        setPaused(true);
+        const finger = event.touches[0];
+        touchStart.current = event.touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null;
       }}
       onTouchEnd={(event) => {
-        if (touchStartX.current === null || slides.length < 2) return;
-        const endX = event.changedTouches[0]?.clientX;
-        if (endX === undefined) { touchStartX.current = null; return; }
-        const distance = endX - touchStartX.current;
-        touchStartX.current = null;
-        if (Math.abs(distance) >= 50) moveSlide(distance < 0 ? 1 : -1);
+        const start = touchStart.current;
+        touchStart.current = null;
+        const finger = event.changedTouches[0];
+        if (!start || !finger || slides.length < 2) return;
+        const distance = finger.clientX - start.x;
+        if (Math.abs(distance) >= 50 && Math.abs(distance) > Math.abs(finger.clientY - start.y)) moveSlide(distance < 0 ? 1 : -1);
       }}
-      onTouchCancel={() => { touchStartX.current = null; }}
+      onTouchCancel={() => { touchStart.current = null; }}
     >
-      {slides.length > 1 ? <p id="hero-carousel-instructions" className="sr-only">Slides change automatically. Hover, focus or click to pause. Use the left and right arrow keys to change slides.</p> : null}
+      {slides.length > 1 ? <p id="hero-carousel-instructions" className="sr-only">Use the left and right arrow keys to change slides. Focusing a slide pauses automatic rotation.</p> : null}
       {slides.length > 1 ? <p className="sr-only" aria-live={isPlaying ? "off" : "polite"} aria-atomic="true">{slide.title}</p> : null}
-      <div className="grid">
+      <div className="grid grid-cols-1">
         {slides.map((item, index) => {
           const active = activeSlide === index;
           const visible = active || outgoingSlide === index;
@@ -154,55 +152,63 @@ export function HomeHeroCarousel({ slides }: { slides: HeroSlide[] }) {
               data-active={active}
               aria-hidden={!active}
               ref={(element) => { if (element) element.inert = !active; }}
-              className={`relative isolate col-start-1 row-start-1 transition-opacity duration-500 ease-in-out motion-reduce:transition-none ${active ? "z-10" : "z-0"} ${visible ? "visible opacity-100" : "invisible opacity-0"}`}
+              className={`hero-layout relative isolate col-start-1 row-start-1 transition-opacity duration-500 ease-in-out motion-reduce:transition-none ${active ? "z-10" : "z-0"} ${visible ? "visible opacity-100" : "invisible opacity-0"}`}
             >
-              {imageSlides.includes(index) ? <HeroBackground
-                image={image}
-                priority={index === 0}
-                loading={index === 0 ? undefined : "eager"}
-                fetchPriority={active || pendingSlide?.index === index ? "high" : "low"}
-                onLoad={() => setReadySlides((current) => current.includes(index) ? current : [...current, index])}
-                onError={() => {
-                  // Retain the complete current slide on failure. A later manual
-                  // selection or autoplay attempt can retry this image.
-                  setPendingSlide((current) => current?.index === index ? null : current);
-                  setReadySlides((current) => current.filter((value) => value !== index));
-                  setImageSlides((current) => current.filter((value) => value !== index));
-                }}
-              /> : null}
-              <div className="mx-auto flex min-h-[600px] w-full max-w-7xl items-center px-5 pb-28 pt-10 sm:min-h-[640px] sm:px-6 lg:min-h-[680px] lg:px-8 lg:pt-16">
-                <div className="max-w-2xl py-8">
-                  <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${item.accent === "green" ? "text-green-200" : "text-orange-200"}`}><HeroText>{item.eyebrow}</HeroText></p>
-                  <Heading className="hero-title mt-5 max-w-2xl text-4xl font-normal leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl"><HeroText>{item.title}</HeroText></Heading>
-                  {item.description ? <p className="mt-6 max-w-xl text-base leading-8 text-white/90 sm:text-lg"><HeroText>{item.description}</HeroText></p> : null}
-                  <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-                    <ButtonLink href={item.primaryHref}>{item.primaryLabel}</ButtonLink>
-                    <ButtonLink href={item.secondaryHref} variant="inverse">{item.secondaryLabel}</ButtonLink>
-                  </div>
+              <div className="hero-photo">
+                {imageSlides.includes(index) ? <HeroBackground
+                  image={image}
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  priority={index === 0}
+                  loading={index === 0 ? undefined : "eager"}
+                  fetchPriority={active || pendingSlide?.index === index ? "high" : "low"}
+                  onLoad={() => setReadySlides((current) => current.includes(index) ? current : [...current, index])}
+                  onError={() => {
+                    // Retain the complete current slide on failure. A later manual
+                    // selection or autoplay attempt can retry this image.
+                    setPendingSlide((current) => current?.index === index ? null : current);
+                    setReadySlides((current) => current.filter((value) => value !== index));
+                    setImageSlides((current) => current.filter((value) => value !== index));
+                  }}
+                /> : null}
+              </div>
+              <div className="hero-copy">
+                <p className="hero-eyebrow text-xs font-semibold uppercase tracking-[0.15em]">{item.eyebrow}</p>
+                <Heading className="hero-title mt-4">
+                  {item.title === "Welcome to De Jadon Group" ? <>Welcome to{" "}<span className="inline-block">De Jadon Group</span></> : item.title}
+                </Heading>
+                {item.description ? <p className="mt-5 max-w-xl text-base leading-7 text-white/90 lg:text-lg lg:leading-8">{item.description}</p> : null}
+                <div className="mt-6 flex flex-wrap items-center gap-3 lg:mt-8">
+                  <ButtonLink href={item.primaryHref}>{item.primaryLabel}</ButtonLink>
+                  <ButtonLink href={item.secondaryHref} variant="inverse">{item.secondaryLabel}</ButtonLink>
                 </div>
               </div>
             </div>
           );
         })}
         {slides.length > 1 ? (
-          <div className="relative z-20 col-start-1 row-start-1 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 self-end px-5 pb-6 pt-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-1" aria-label="Choose a slide">
+          <div className="hero-controls relative z-20 col-start-1 row-start-1 flex w-full min-w-0 items-center justify-between gap-2 self-end pb-5 md:w-1/2 md:pb-8">
+            <div className="flex min-w-0 items-center" role="group" aria-label="Choose a slide">
               {slides.map((item, index) => (
                 <button
                   key={item.title}
                   type="button"
                   aria-label={`Show ${item.title}`}
                   aria-current={activeSlide === index ? "true" : undefined}
-                  className="flex h-11 w-9 items-center justify-center rounded-card focus-visible:outline-white sm:w-11"
+                  className="flex h-11 w-11 min-w-0 items-center justify-center rounded-card px-0.5"
                   onClick={() => showSlide(index)}
                 >
-                  <span aria-hidden="true" className={`h-1.5 rounded-full transition-all ${activeSlide === index ? "w-6 bg-white" : "w-1.5 bg-white/50"}`} />
+                  <span aria-hidden="true" className={`w-full rounded-full ${activeSlide === index ? "h-1.5 bg-orange-300" : "h-0.5 bg-white/60"}`} />
                 </button>
               ))}
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
-              <button type="button" aria-label="Previous slide" className="flex h-11 w-9 items-center justify-center rounded-full bg-ink/30 text-white transition-colors hover:bg-ink/50 focus-visible:outline-white sm:w-11" onClick={() => moveSlide(-1)}><ArrowLeft aria-hidden="true" className="h-5 w-5" /></button>
-              <button type="button" aria-label="Next slide" className="flex h-11 w-9 items-center justify-center rounded-full bg-ink/30 text-white transition-colors hover:bg-ink/50 focus-visible:outline-white sm:w-11" onClick={() => moveSlide(1)}><ArrowRight aria-hidden="true" className="h-5 w-5" /></button>
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <button type="button" aria-label="Previous slide" onClick={() => moveSlide(-1)}><ArrowLeft aria-hidden="true" size={20} /></button>
+              {!reducedMotion ? <button type="button" data-rotation aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => {
+                setPaused(!paused);
+                setIsHovered(false);
+                setPendingSlide((pending) => pending?.manual ? pending : null);
+              }}>{paused ? <Play aria-hidden="true" size={17} /> : <Pause aria-hidden="true" size={17} />}</button> : null}
+              <button type="button" aria-label="Next slide" onClick={() => moveSlide(1)}><ArrowRight aria-hidden="true" size={20} /></button>
             </div>
           </div>
         ) : null}
