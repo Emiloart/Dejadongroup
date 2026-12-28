@@ -1,3 +1,4 @@
+import { ledgerFor } from "@/lib/ledger";
 import { createHash, randomUUID } from "node:crypto";
 import { readCollection, updateCollection, storageTransaction } from "@/lib/site-storage";
 import { appendAudit } from "@/lib/admin-audit";
@@ -187,7 +188,7 @@ export async function updateSavingsFulfillment(admin: AdminPrincipal, input: Rec
   return storageTransaction(async () => {
     const account = (await savingsAccounts()).find((item) => item.id === input.accountId); if (!account?.package) throw new AdminError("Package plan not found.", 404);
     savingsAdmin(admin, "savings.fulfillment.manage", account.clientId); await requireClientService(account.clientId, account.service);
-    if (account.accountStatus !== "active" || savingsTotals(account, await readCollection<FinanceLedgerEntry>("finance-ledger")).remainingKobo !== 0) throw new AdminError("An active, fully funded plan is required before fulfillment updates.", 409);
+    if (account.accountStatus !== "active" || savingsTotals(account, await ledgerFor({accountId:account.id})).remainingKobo !== 0) throw new AdminError("An active, fully funded plan is required before fulfillment updates.", 409);
     const { financeOperations } = await import("@/lib/finance-store");
     if ((await financeOperations()).some((item) => item.kind === "savings-withdrawal" && item.withdrawalId === account.id && ["requested", "review", "approved", "executing"].includes(item.state))) throw new AdminError("Resolve outstanding withdrawal requests before recording package fulfillment.", 409);
     const stages = account.package.fulfillmentStages; const current = stages.findIndex((stage) => stage.id === account.fulfillment.stageId); const next = stages[current + 1];
@@ -209,14 +210,19 @@ export function publicSavingsAccount(account: SavingsAccount) {
 export async function clientSavingsView(clientId: string, service: SavingsService) {
   return storageTransaction(async () => {
     await requireClientService(clientId, service);
-    const ledger = await readCollection<FinanceLedgerEntry>("finance-ledger"); const payments = await readCollection<SavingsPayment>("finance-payments");
+    const ledger = await ledgerFor({clientId}); const payments = await readCollection<SavingsPayment>("finance-payments");
     const { financeOperations: operations, savingsWithdrawalEligibility } = await import("@/lib/finance-store");
+    const { clientCashHistory, cashEnabled } = await import("@/lib/cash");
+    const claims = await clientCashHistory(clientId);
     const withdrawals = (await operations()).filter((item) => item.kind === "savings-withdrawal" && item.clientId === clientId);
-    const accounts = await Promise.all((await savingsAccounts()).filter((item) => item.clientId === clientId && item.service === service).map(async (account) => ({ account: publicSavingsAccount(account), withdrawalEligibility: await savingsWithdrawalEligibility(account), totals: savingsTotals(account, ledger), schedule: contributionSchedule(account, ledger), payments: payments.filter((item) => item.accountId === account.id && item.clientId === clientId).map(({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds }) => ({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds: refunds?.map(({ amountKobo, status }) => ({ amountKobo, status })) || [] })), withdrawals: withdrawals.filter((item) => item.withdrawalId === account.id).map(({ id, state, amountKobo, reference, createdAt, updatedAt }) => ({ id, state, amountKobo, reference, createdAt, updatedAt })) })));
+    const accounts = await Promise.all((await savingsAccounts()).filter((item) => item.clientId === clientId && item.service === service).map(async (account) => ({ account: publicSavingsAccount(account),
+      claims: claims.filter(c=>c.accountId===account.id),
+      statement: ledger.filter(e=>e.clientId===clientId && e.accountId===account.id).map(({id,reference,channel,amountKobo,direction,kind,createdAt})=>({id,reference,channel,amountKobo,direction,kind,createdAt})),
+      withdrawalEligibility: await savingsWithdrawalEligibility(account), totals: savingsTotals(account, ledger), schedule: contributionSchedule(account, ledger), payments: payments.filter((item) => item.accountId === account.id && item.clientId === clientId).map(({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds }) => ({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds: refunds?.map(({ amountKobo, status }) => ({ amountKobo, status })) || [] })), withdrawals: withdrawals.filter((item) => item.withdrawalId === account.id).map(({ id, state, amountKobo, reference, createdAt, updatedAt }) => ({ id, state, amountKobo, reference, createdAt, updatedAt })) })));
     const options = await availableSavingsOptions(service);
     const safePlan = ({ updatedBy: _actor, ...plan }: SavingsPlanConfig) => plan;
     const safeOptions = { plans: options.plans.map((item) => ({ ...item, plan: safePlan(item.plan) })), offers: options.offers.map((item) => { const { updatedBy: _actor, ...offer } = item.offer; return { ...item, offer, plans: item.plans.map(safePlan) }; }) };
-    return { service, accounts, options: safeOptions, testPaymentsAvailable: process.env.SAVINGS_PAYMENTS_MODE === "test" && Boolean(process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_") && process.env.APP_BASE_URL), livePaymentsAvailable: false, withdrawalsExecutionAvailable: false };
+    return { service, accounts, options: safeOptions, cashTestEnabled: cashEnabled(), testPaymentsAvailable: process.env.SAVINGS_PAYMENTS_MODE === "test" && Boolean(process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_") && process.env.APP_BASE_URL), livePaymentsAvailable: false, withdrawalsExecutionAvailable: false };
   });
 }
 export type ClientSavingsView = Awaited<ReturnType<typeof clientSavingsView>>;

@@ -1,3 +1,4 @@
+import { hasDatabase, sql, transaction } from "@/lib/database";
 import { migrateAdministration } from "@/lib/admin-migrations";
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { readCollection, storageTransaction, updateCollection } from "@/lib/site-storage";
@@ -6,16 +7,16 @@ import { effectivePermissions, permissions, rolePermissions, type AdminPrincipal
 export class AdminError extends Error { constructor(message: string, public status = 400) { super(message); } }
 export type AdminUser = { id: string; name: string; email: string; roles: DepartmentRole[]; grants: Permission[]; denied: Permission[]; scope: ResourceScope; status: "invited" | "active" | "suspended" | "deactivated"; passwordHash: string | null; passwordSalt: string | null; inviteHash: string | null; inviteExpires: number; createdAt: string; updatedAt: string };
 type Session = { id: string; adminId: string; hash: string; expiresAt: number; authenticatedAt: number };
-type State = { version: 2; users: AdminUser[]; sessions: Session[]; requireSecondApproval: boolean; bootstrapped: boolean };
-const empty = (): State => ({ version: 2, users: [], sessions: [], requireSecondApproval: true, bootstrapped: false });
+export type Administration = { version: 2; users: AdminUser[]; sessions: Session[]; requireSecondApproval: boolean; bootstrapped: boolean };
+const empty = (): Administration => ({ version: 2, users: [], sessions: [], requireSecondApproval: true, bootstrapped: false });
 export const adminSessionSeconds = 8 * 60 * 60;
 export const tokenHash = (value: string) => createHash("sha256").update(value).digest("hex");
-export const readAdministration = async () => (await readCollection<State>("administration"))[0] || empty();
+export const readAdministration = async () => (await readCollection<Administration>("administration"))[0] || empty();
 export async function getAdminDisplayNames(ids: string[]) {
   const selected = new Set(ids);
   return (await readAdministration()).users.filter((user) => selected.has(user.id)).map((user) => ({ id: user.id, name: user.name }));
 }
-export const mutateAdministration = <T>(operation: (state: State) => T | Promise<T>) => updateCollection<State, T>("administration", async (items) => { const state = items[0] || empty(); const result = await operation(state); return { items: [state], result }; });
+export const mutateAdministration = <T>(operation: (state: Administration) => T | Promise<T>) => updateCollection<Administration, T>("administration", async (items) => { const state = items[0] || empty(); const result = await operation(state); return { items: [state], result }; });
 function derive(password: string, salt: string): Promise<string> { return new Promise((resolve, reject) => scrypt(password, salt, 64, { N: 65536, r: 8, p: 1, maxmem: 128 * 1024 * 1024 }, (error, key) => error ? reject(error) : resolve(key.toString("hex")))); }
 const passwordValue = (value: unknown) => { if (typeof value !== "string" || value.length < 12 || value.length > 128) throw new AdminError("Use a password with 12–128 characters."); return value; };
 export function bootstrapConfigured() { return Boolean((process.env.SUPER_ADMIN_EMAIL && (process.env.SUPER_ADMIN_PASSWORD?.length || 0) >= 12) || (!process.env.SUPER_ADMIN_EMAIL && !process.env.SUPER_ADMIN_PASSWORD && process.env.ADMIN_EMAIL && (process.env.ADMIN_PASSWORD?.length || 0) >= 12)); }
@@ -60,6 +61,22 @@ export async function authenticateAdmin(email: string, password: string) {
 }
 export async function resolveAdmin(token: string | undefined): Promise<AdminPrincipal | null> {
   if (!token || token.length > 100) return null;
+  if (hasDatabase()) return transaction(async()=>{
+    const user=(await sql().query<Pick<AdminUser,"id"|"name"|"email"|"roles"|"grants"|"denied"> & {
+      clients:string[]; partners:string[]; allClients:boolean; allPartners:boolean; authenticatedAt:string; sessionId:string;
+    }>(`SELECT u.id,u.name,u.email,u."allClients",u."allPartners",s.id AS "sessionId",s."authenticatedAt",
+      ARRAY(SELECT role FROM staff_roles WHERE "adminId"=u.id) roles,
+      ARRAY(SELECT permission FROM staff_permissions WHERE "adminId"=u.id AND NOT denied) grants,
+      ARRAY(SELECT permission FROM staff_permissions WHERE "adminId"=u.id AND denied) denied,
+      ARRAY(SELECT "clientId" FROM staff_clients WHERE "adminId"=u.id) clients,
+      ARRAY(SELECT "partnerId" FROM staff_partners WHERE "adminId"=u.id) partners
+      FROM staff_sessions s JOIN staff u ON u.id=s."adminId"
+      WHERE s.hash=$1 AND s."expiresAt">$2 AND u.status='active'`,[tokenHash(token),Date.now()])).rows[0];
+    if (!user) return null;
+    return {id:user.id,name:user.name,email:user.email,roles:user.roles,permissions:effectivePermissions(user.roles,user.grants,user.denied),
+      sessionId:user.sessionId,authenticatedAt:Number(user.authenticatedAt),
+      scope:{clients:user.allClients?"all":user.clients,partners:user.allPartners?"all":user.partners}} as AdminPrincipal;
+  },true);
   const state = await readAdministration(); const session = state.sessions.find((session) => session.hash === tokenHash(token) && session.expiresAt > Date.now());
   const user = session && state.users.find((user) => user.id === session.adminId && user.status === "active");
   return user && session ? { id: user.id, email: user.email, name: user.name, roles: user.roles, permissions: effectivePermissions(user.roles, user.grants, user.denied), scope: user.scope, sessionId: session.id, authenticatedAt: session.authenticatedAt } : null;
@@ -95,6 +112,9 @@ export async function manageAdmin(actor: AdminPrincipal, input: Record<string, u
     if (!Array.isArray(roles) || !roles.length || roles.some((role) => !Object.prototype.hasOwnProperty.call(rolePermissions, role)) || !Array.isArray(grants) || !Array.isArray(denied) || [...grants, ...denied].some((permission) => !permissions.includes(permission))) throw new AdminError("Choose valid roles and permissions.");
     if (!roles.includes("super_admin") && grants.some((permission) => ["admin.roles.manage", "partners.promocodes.manage"].includes(permission))) throw new AdminError("These permissions are reserved for Super Admin.");
     if (!roles.some((role) => role === "finance_admin" || role === "super_admin") && grants.some((permission) => permission.startsWith("finance.") && permission.endsWith(".execute"))) throw new AdminError("Financial execution requires a Finance assignment.");
+    if (grants.includes("savings.cash.receive") && !roles.includes("cashier") ||
+        grants.includes("savings.cash.reconcile") && !roles.includes("finance_admin") ||
+        grants.includes("savings.cash.claim") && !roles.includes("field_representative")) throw new AdminError("Assign the corresponding cashier, Finance or field role before granting cash access.");
     const scope = input.scope as ResourceScope;
     for (const kind of ["clients", "partners"] as const) if (!scope || !(scope[kind] === "all" || Array.isArray(scope[kind]) && scope[kind].length <= 1000 && scope[kind].every((id) => typeof id === "string" && id.length <= 100))) throw new AdminError("Choose all records or a list of assigned record IDs.");
     const status = input.status || current?.status || "invited";

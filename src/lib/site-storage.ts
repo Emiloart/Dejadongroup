@@ -1,3 +1,6 @@
+import { hasDatabase, readOnlyDeployment, transaction } from "@/lib/database";
+import { readDomain, saveDomain } from "@/lib/repositories";
+import type { MarketplaceProduct } from "@/lib/marketplace-data";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
@@ -28,6 +31,8 @@ async function recover(directory: string) {
 /** One-process serializable transactions. A durable redo journal recovers coordinated
  * documents after interruption. Never run multiple application processes on this adapter. */
 export function storageTransaction<T>(operation: () => Promise<T>): Promise<T> {
+  if (readOnlyDeployment()) throw new Error("Read-only deployment.");
+  if (hasDatabase()) return transaction(operation);
   const directory = dataDirectory();
   if (context.getStore()?.directory === directory) return operation();
   const result = (queues.get(directory) || Promise.resolve()).then(async () => {
@@ -48,6 +53,12 @@ export function storageTransaction<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 export async function readDocument<T>(name: string, fallback: T): Promise<T> {
+  if (readOnlyDeployment()) return structuredClone(fallback);
+  if (hasDatabase()) return transaction(async () => {
+    if (name !== "products.json") throw new Error("Unknown document");
+    const products = await readDomain<MarketplaceProduct>("products");
+    return products.length ? { version: 1, products } as T : structuredClone(fallback);
+  }, true);
   return storageTransaction(async () => {
     validName(name);
     const transaction = context.getStore()!;
@@ -57,16 +68,30 @@ export async function readDocument<T>(name: string, fallback: T): Promise<T> {
   });
 }
 export async function writeDocument(name: string, value: unknown) {
+  if (readOnlyDeployment()) throw new Error("Read-only deployment.");
+  if (hasDatabase()) return transaction(async () => {
+    if (name !== "products.json") throw new Error("Unknown document");
+    await saveDomain("products", await readDomain("products"), (value as {products: MarketplaceProduct[]}).products);
+  });
+  if (process.env.NODE_ENV === "production" && !process.env.DEJADON_DATA_DIR) throw new Error("Configure PostgreSQL before accepting writes.");
   return storageTransaction(async () => { context.getStore()!.writes.set(validName(name), structuredClone(value)); });
 }
 export async function readCollection<T>(name: CollectionName): Promise<T[]> {
+  if (readOnlyDeployment()) return [];
+  if (hasDatabase() && name !== "migrations") return transaction(() => readDomain<T>(name), true);
+  if (hasDatabase()) throw new Error("JSON migration disabled.");
   const stored = await readDocument<{ version: number; items: T[] }>(`${name}.json`, { version: 1, items: [] });
   if (!Array.isArray(stored.items)) throw new Error(`Invalid ${name} data`);
   return stored.items;
 }
 export function updateCollection<T, R>(name: CollectionName, update: (items: T[]) => { items: T[]; result: R } | Promise<{ items: T[]; result: R }>): Promise<R> {
   return storageTransaction(async () => {
-    const { items, result } = await update(await readCollection<T>(name));
+    const current = await readCollection<T>(name);
+    const { items, result } = await update(structuredClone(current));
+    if (hasDatabase() && name !== "migrations") {
+      await saveDomain(name, current, items);
+      return result;
+    }
     await writeDocument(`${name}.json`, { version: 1, items });
     return result;
   });

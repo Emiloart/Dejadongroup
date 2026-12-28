@@ -1,3 +1,4 @@
+import { hasDatabase, readOnlyDeployment } from "@/lib/database";
 import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { dataDirectory, readCollection, updateCollection, storageTransaction } from "@/lib/site-storage";
@@ -27,6 +28,7 @@ async function migrateAdministrationV2() {
   });
 }
 export async function migrateAdministration() {
+  if (hasDatabase() || readOnlyDeployment()) return { applied: false, backup: null };
   return storageTransaction(async () => {
     const previous = await migrateAdministrationV2();
     const services = await migrateClientServices();

@@ -1,5 +1,7 @@
 # Deployment and operational runbook
 
+> **Implementation update** · See the [PostgreSQL setup guide](postgres-setup.md) for this branch. References to JSON storage, the previous staff activation URL and missing cash screens describe the earlier release. Production savings remain disabled.
+
 The supported application runtime is pinned in `package.json` and `package-lock.json` (Next.js 15.5.28, React 19.3.1 and sharp 0.35.5). Build against the lockfile with the supported Node.js runtime. See the [framework and request-context decision](../decisions/0005-supported-framework-and-request-context.md).
 
 ## Mobile administration requirement

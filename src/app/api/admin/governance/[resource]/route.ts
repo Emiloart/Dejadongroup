@@ -1,3 +1,4 @@
+import { checkAttempt } from "@/lib/attempt-limiter";
 import { NextResponse } from "next/server";
 import { currentAdmin, isSameOrigin, adminCookieName, adminCookieOptions } from "@/lib/admin-auth";
 import { adminOperation, requireAdmin, can, inScope } from "@/lib/admin-access";
@@ -69,7 +70,7 @@ export async function POST(request: Request, { params: paramsPromise }: Context)
     if (!isSameOrigin(request)) throw new AdminError("Refresh the page and try again.", 403);
     const admin = await currentAdmin(); if (!admin) throw new AdminError("Sign in to the admin workspace.", 401);
     if (["reauthenticate", "password"].includes(params.resource)) {
-      const attempt = reauthAttempts.get(admin.id) || { count: 0, reset: Date.now() + 900000 }; if (attempt.reset < Date.now()) { attempt.count = 0; attempt.reset = Date.now() + 900000; } if (++attempt.count > 5) throw new AdminError("Too many attempts. Try again in 15 minutes.", 429); reauthAttempts.set(admin.id, attempt);
+      if (!(await checkAttempt("staff:confirm", reauthAttempts, admin.id, 5, 900000)).allowed) throw new AdminError("Too many attempts. Try again in 15 minutes.", 429);
       let nextToken: string | null = null;
       try { const input = await readContentBody(request); if (params.resource === "password") nextToken = await withAuditActor(admin.id, crypto.randomUUID(), () => changeAdminPassword(admin, input.password, input.newPassword)); else await reauthenticateAdmin(admin, input.password); } catch (error) { await appendAudit({ actorId: admin.id, action: "admin.reauthentication.failed", resource: "admin", resourceId: admin.id, outcome: "denied" }); throw error; }
       reauthAttempts.delete(admin.id); const response = json({ ok: true }); if (nextToken) response.cookies.set(adminCookieName, nextToken, { ...adminCookieOptions, maxAge: adminSessionSeconds }); return response;

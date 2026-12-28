@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 export async function PUT(request: Request) {
   if (!await getCurrentClient()) return NextResponse.json({ error: "Sign in again to update your profile." }, { status: 401 });
-  const rejected = checkClientAuthRequest(request);
+  const rejected = await checkClientAuthRequest(request);
   if (rejected) return rejected;
   try {
     const result = await updateClientProfile((await currentClientToken())!, await readClientBody(request));

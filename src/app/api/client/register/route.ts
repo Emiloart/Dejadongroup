@@ -7,7 +7,7 @@ import { contentApiError } from "@/lib/content-api";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const denied = checkClientAuthRequest(request);
+  const denied = await checkClientAuthRequest(request);
   if (denied) return denied;
   try {
     const result = await activateClient(await readClientBody(request));

@@ -24,7 +24,7 @@ test("verified token activation, private client records, profile security and wi
   async function start() {
     output = "";
     server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
-      env: { ...process.env, ADMIN_EMAIL: adminEmail, ADMIN_PASSWORD: adminPassword, DEJADON_DATA_DIR: directory },
+      env: { ...process.env, DATABASE_URL: "", DEJADON_ENV: "test", ADMIN_EMAIL: adminEmail, ADMIN_PASSWORD: adminPassword, DEJADON_DATA_DIR: directory },
       stdio: ["ignore", "pipe", "pipe"]
     });
     server.stdout.on("data", (data) => { output += data; });

@@ -1,3 +1,4 @@
+import { ledgerFor } from "@/lib/ledger";
 import { createHash, randomUUID } from "node:crypto";
 import { readCollection, updateCollection, storageTransaction } from "@/lib/site-storage";
 import { appendAudit } from "@/lib/admin-audit";
@@ -157,7 +158,7 @@ export async function financeView(admin: AdminPrincipal) {
 }
 export async function savingsWithdrawalEligibility(account: SavingsAccount, excludingOperationId?: string) {
   const { savingsTotals } = await import("@/lib/savings-store");
-  const totals = savingsTotals(account, await readCollection<FinanceLedgerEntry>("finance-ledger"));
+  const totals = savingsTotals(account, await ledgerFor({accountId:account.id}));
   const reserved = (await financeOperations()).filter((item) => item.kind === "savings-withdrawal" && item.withdrawalId === account.id && item.id !== excludingOperationId && ["requested", "review", "approved", "executing"].includes(item.state)).reduce((sum, item) => sum + item.amountKobo, 0);
   const availableKobo = Math.max(0, totals.balanceKobo - account.plan.minimumBalanceKobo - reserved);
   const reasons: string[] = [];

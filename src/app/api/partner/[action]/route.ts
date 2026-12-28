@@ -27,7 +27,7 @@ export async function POST(request: Request, { params: paramsPromise }: Context)
   const params = await paramsPromise;
   const action = params.action;
   if (!["register", "session", "verify", "resend", "quote", "checkout", "confirm", "cancel"].includes(action)) return partnerJson({ error: "Not found." }, 404);
-  const denied = partnerWriteGuard(request, action, action === "checkout" ? 10 : 20); if (denied) return denied;
+  const denied = await partnerWriteGuard(request, action, action === "checkout" ? 10 : 20); if (denied) return denied;
   try {
     const input = await readPartnerBody(request);
     if (action === "register" || action === "session") {
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params: paramsPromise }: Context)
 export async function PUT(request: Request, { params: paramsPromise }: Context) {
   const params = await paramsPromise;
   if (params.action !== "profile") return partnerJson({ error: "Not found." }, 404);
-  const denied = partnerWriteGuard(request, "profile"); if (denied) return denied;
+  const denied = await partnerWriteGuard(request, "profile"); if (denied) return denied;
   try {
     const token = await currentPartnerToken(); if (!token) throw new ContentError("Sign in to update your profile.", 401);
     const result = await savePartnerProfile(token, await readPartnerBody(request, true));
@@ -60,7 +60,7 @@ export async function PUT(request: Request, { params: paramsPromise }: Context) 
 export async function DELETE(request: Request, { params: paramsPromise }: Context) {
   const params = await paramsPromise;
   if (params.action !== "session") return partnerJson({ error: "Not found." }, 404);
-  const denied = partnerWriteGuard(request, "logout", 60); if (denied) return denied;
+  const denied = await partnerWriteGuard(request, "logout", 60); if (denied) return denied;
   try {
     const token = await currentPartnerToken(); if (token) await signOutPartner(token);
     const response = partnerJson({ ok: true }); response.cookies.set(partnerCookieName, "", { ...adminCookieOptions, maxAge: 0 }); return response;

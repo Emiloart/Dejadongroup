@@ -1,5 +1,7 @@
 # Financial controls and purchased entitlements
 
+> **Implementation update** · See the [PostgreSQL setup guide](postgres-setup.md) for this branch. References to JSON storage, the previous staff activation URL and missing cash screens describe the earlier release. Production savings remain disabled.
+
 ## Authority and amounts
 
 **Current implementation note:** filenames such as `partner-programme.json`, `finance-ledger.json` and `finance.json` below describe the existing JSON-backed implementation only. They are not the target PostgreSQL schema. After the PostgreSQL migration is implemented and released, PostgreSQL becomes the sole transactional source of truth. Until then, the current JSON implementation remains subject to its documented single-process/persistent-storage restrictions.

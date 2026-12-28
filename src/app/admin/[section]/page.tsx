@@ -1,3 +1,4 @@
+import { AdminCash } from "@/components/admin-cash";
 import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
 import { adminSubsections } from "@/lib/admin-data";
@@ -13,5 +14,5 @@ export default async function AdminSectionPage({ params: paramsPromise }: { para
   const params = await paramsPromise;
   const section = adminSubsections.find((item) => item.id === params.section); if (!section || !section.permission) notFound();
   const admin = await adminPage(section.permission); if (!admin) return null;
-  return <AdminShell section={section.id}>{section.id === "support" ? <AdminSupportDashboard permissions={admin.permissions} /> : section.id === "users" ? <AdminUsers actorId={admin.id} /> : section.id === "audit" ? <AdminAudit /> : section.id === "settings" ? <AdminSettings /> : section.id === "content" ? <AdminContentWorkspace permissions={admin.permissions} /> : section.id === "client-records" ? <AdminClientRecords permissions={admin.permissions} /> : section.id === "savings" ? <AdminSavings permissions={admin.permissions} /> : <AdminFinance permissions={admin.permissions} />}</AdminShell>;
+  return <AdminShell section={section.id}>{section.id === "cash" ? <AdminCash permissions={admin.permissions} /> : section.id === "support" ? <AdminSupportDashboard permissions={admin.permissions} /> : section.id === "users" ? <AdminUsers actorId={admin.id} /> : section.id === "audit" ? <AdminAudit /> : section.id === "settings" ? <AdminSettings /> : section.id === "content" ? <AdminContentWorkspace permissions={admin.permissions} /> : section.id === "client-records" ? <AdminClientRecords permissions={admin.permissions} /> : section.id === "savings" ? <AdminSavings permissions={admin.permissions} /> : <AdminFinance permissions={admin.permissions} />}</AdminShell>;
 }

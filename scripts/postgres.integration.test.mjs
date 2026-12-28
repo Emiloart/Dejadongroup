@@ -1,0 +1,264 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import pg from "pg";
+import initialize from "./db-init.cjs";
+import support from "./partner-test-support.cjs";
+
+async function isolated() {
+  const local = async () => JSON.parse(await readFile(".data/local-postgres/credentials.json", "utf8"));
+  const owner = new URL(
+    process.env.PG_TEST_ADMIN_URL || "postgresql://local_owner:" + (await local()).owner + "@127.0.0.1:55437/postgres",
+  );
+  assert.ok(["localhost", "127.0.0.1"].includes(owner.hostname), "Use an isolated loopback test cluster.");
+  const admin = new pg.Client({ connectionString: owner.href });
+  await admin.connect();
+  const name = "test_" + randomUUID().replaceAll("-", "");
+  const password = randomUUID();
+  const close = async () => {
+    await admin.query("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)");
+    await admin.query("DROP ROLE IF EXISTS " + name);
+    await admin.end();
+  };
+  try {
+    await admin.query("CREATE DATABASE " + name);
+    await admin.query("CREATE ROLE " + name + " LOGIN PASSWORD '" + password + "'");
+    owner.pathname = "/" + name;
+    await initialize(owner.href, name);
+    owner.username = name;
+    owner.password = password;
+    return { url: owner.href, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+test(
+  "Fresh PostgreSQL database, staff access, cash controls and verified transfer replay",
+  { timeout: 180000 },
+  async (t) => {
+    const db = await isolated();
+    let h, app;
+    t.after(async () => {
+      await h?.close();
+      await app?.end();
+      await db.close();
+    });
+    h = await support.startPartnerHarness({ savingsPaymentsMode: "test", databaseUrl: db.url });
+    app = new pg.Client({ connectionString: db.url });
+    await app.connect();
+    try {
+      assert.equal((await h.request("/api/internal/ready")).status, 200);
+      const owner = await h.adminSession();
+      const call = async (route, cookie, body, status = 200, method = body ? "POST" : "GET") =>
+        h.json(await h.request(route, { cookie, body, method }), status);
+      const managed = (body) => call("/api/admin/savings", owner, body);
+      const client = (
+        await call(
+          "/api/admin/clients",
+          owner,
+          { email: "client@example.test", fullName: "Savings Fixture", verified: true },
+          201,
+        )
+      ).client;
+      const clientId = client.id;
+      const { token } = await call("/api/admin/clients/" + clientId + "/token", owner, { action: "issue" });
+      const activation = await h.request("/api/client/register", {
+        method: "POST",
+        body: { token, email: client.email, password: "test-client-password" },
+      });
+      await h.json(activation, 201);
+      const user = h.cookie(activation);
+      const savings = (body) => call("/api/client/services/flexisave", user, body);
+      await call("/api/admin/clients/" + clientId + "/services", owner, {
+        service: "flexisave",
+        status: "enabled",
+        reason: "Fixture activation",
+      });
+      const plan = await managed({
+        operation: "plan",
+        name: "Fixture contributions",
+        service: "flexisave",
+        status: "published",
+        contribution: "100",
+        target: "",
+        frequency: "daily",
+        interval: 1,
+        graceDays: 0,
+        terms: "Fixture terms",
+        consentText: "Accept displayed terms",
+        requirePhone: false,
+        withdrawalsAllowed: false,
+        withdrawalHoldDays: 0,
+        minimumBalance: "0",
+        withdrawalRequiresTarget: false,
+      });
+      const { fingerprint } = (await savings()).options.plans[0];
+      await savings({ action: "enroll", planId: plan.id, fingerprint, agree: true });
+      const accountId = (await savings()).accounts[0].account.id;
+      for (const action of ["review", "approve", "activate"])
+        await managed({ operation: "enrollment", action, accountId, reason: "Verified test enrollment" });
+      async function staff(name, roles, grants, clients = [clientId]) {
+        const email = name + "@example.test",
+          password = "test-" + name + "-staff-password";
+        const { invitation } = await call("/api/admin/governance/users", owner, {
+          email,
+          name,
+          roles,
+          grants,
+          scope: { clients, partners: [] },
+          confirm: true,
+          reason: "Fixture staff setup",
+        });
+        await call("/api/admin/session", null, { email, password, token: invitation }, 200, "PUT");
+        return h.adminSession({ email, password });
+      }
+      const rep = await staff(
+        "field",
+        ["field_representative", "cashier", "super_admin", "finance_admin"],
+        ["savings.cash.claim", "savings.cash.reconcile"],
+      );
+      const cashier = await staff("cashier", ["cashier", "finance_admin"], ["savings.cash.reconcile"]);
+      const finance = await staff("finance", ["finance_admin"], ["savings.cash.reconcile"]);
+      const reviewer = await staff("second", ["finance_admin"], ["savings.cash.reconcile"]);
+      const outsider = await staff("outside", ["field_representative"], ["savings.cash.claim"], []);
+      const cash = (cookie, body, status) =>
+        call("/api/admin/cash", cookie, body ? { ...body, confirm: true } : undefined, status);
+      const claim = { action: "claim", clientId, accountId, key: randomUUID(), amount: "10000", claimantId: "forged" };
+      await cash(outsider, claim, 404);
+      await cash(user, claim, 401);
+      const { reference } = await cash(rep, claim);
+      assert.equal((await cash(rep, claim)).reference, reference);
+      assert.equal((await savings()).accounts[0].totals.balanceKobo, 0);
+      const batch = {
+        action: "receive",
+        key: randomUUID(),
+        total: "9000",
+        lines: [{ claim: reference, amount: "9000", reason: "Fixture variance" }],
+      };
+      await cash(rep, batch, 403);
+      await cash(
+        cashier,
+        { ...batch, total: "10000", lines: [...batch.lines, { claim: "invalid-claim", amount: "1000" }] },
+        404,
+      );
+      assert.equal((await app.query("SELECT count(*) FROM cash_batches")).rows[0].count, "0");
+      const [result, retry] = await Promise.all([cash(cashier, batch), cash(cashier, batch)]);
+      assert.deepEqual(result, retry);
+      assert.equal((await savings()).accounts[0].totals.balanceKobo, 900000);
+      const deposit = { action: "deposit", amount: "9000", batch: result.reference, reference: "TEST-DEPOSIT" };
+      await cash(rep, deposit, 403);
+      await cash(cashier, deposit, 403);
+      await cash(finance, deposit);
+      const line = (await cash(finance)).lines[0];
+      assert.equal(line.outcome, "short-received");
+      const correction = await cash(finance, {
+        action: "correct",
+        receipt: line.receipt,
+        batch: line.batchId,
+        amount: "100",
+        reason: "Correction test",
+      });
+      const approval = {
+        action: "approve",
+        receipt: line.receipt,
+        batch: line.batchId,
+        correction: correction.reference,
+      };
+      await cash(finance, approval, 403);
+      await cash(reviewer, approval);
+      const digital = await savings({ action: "contribute", accountId });
+      h.pay(digital.reference, { channel: "bank_transfer" });
+      const verify = { action: "verify", accountId, reference: digital.reference };
+      await Promise.all([
+        savings(verify),
+        h.webhook({ event: "charge.success", data: { reference: digital.reference } }).then((r) => h.json(r)),
+      ]);
+      const view = (await savings()).accounts[0];
+      assert.equal(view.totals.balanceKobo, 900000);
+      assert.deepEqual(
+        view.statement.map((e) => e.channel),
+        ["cash", "cash", "bank_transfer"],
+      );
+      assert.doesNotMatch(JSON.stringify(view), /Fixture variance|TEST-DEPOSIT|cashierId|claimantId|Correction test/);
+      await assert.rejects(app.query('UPDATE savings_ledger SET "amountKobo"=1'), /permission denied/);
+      await assert.rejects(app.query("DELETE FROM audit_events"), /permission denied/);
+      const subscriptions = await Promise.all(
+        Array.from({ length: 12 }, () =>
+          h.request("/api/newsletter", {
+            method: "POST",
+            body: { email: "test@example.test", consent: true },
+            headers: { "X-Forwarded-For": "192.0.2.200" },
+          }),
+        ),
+      );
+      assert.equal(subscriptions.filter((r) => r.status === 429).length, 2);
+      assert.equal((await app.query("SELECT count(*) FROM newsletter")).rows[0].count, "1");
+      const register = await h.request("/api/partner/register", {
+        method: "POST",
+        body: { fullName: "Partner Fixture", email: client.email, password: "separate-test-password" },
+      });
+      await h.json(register, 201);
+      await call("/api/partner/verify", h.cookie(register), { code: h.inbox.get(client.email) });
+      assert.equal((await h.request("/api/client/session", { cookie: h.cookie(register) })).status, 401);
+      const partner = h.cookie(register);
+      const { tier } = await call("/api/admin/partner-programme/tiers", owner, {
+        name: "Fixture plan",
+        rank: 1,
+        fee: "1000",
+        active: true,
+        benefits: [{ id: "resource", title: "Member guide", summary: "Preview", content: "Fixture members only" }],
+      });
+      await call(
+        "/api/partner/profile",
+        partner,
+        {
+          phone: "08010000000",
+          accountNumber: "0000000001",
+          location: "Test",
+          dob: "1990-01-01",
+          occupation: "Fixture",
+          nationality: "Test",
+        },
+        200,
+        "PUT",
+      );
+      const { quote } = await call("/api/partner/quote", partner, { tierId: tier.id });
+      const { payment } = await call(
+        "/api/partner/checkout",
+        partner,
+        { tierId: tier.id, fingerprint: quote.fingerprint },
+        201,
+      );
+      h.pay(payment.reference);
+      await h.json(await h.webhook({ event: "charge.success", data: { reference: payment.reference } }));
+      assert.equal((await call("/api/partner/session", partner)).active, true);
+      const { ticket } = await call(
+        "/api/support/client",
+        user,
+        { category: "savings", subject: "Test question", message: "I need help with my savings." },
+        201,
+      );
+      await call("/api/support/partner/" + ticket.id, partner, undefined, 404);
+      const upload = new FormData();
+      upload.set("file", new Blob(["%PDF-1.4\nfixture"], { type: "application/pdf" }), "sample.pdf");
+      upload.set("title", "Test document");
+      const asset = await h.json(
+        await fetch(h.origin + "/api/admin/governance/upload?clientId=" + clientId, {
+          method: "POST",
+          headers: { Origin: h.origin, Cookie: owner },
+          body: upload,
+        }),
+      );
+      assert.equal((await h.request("/api/managed-media/" + asset.id, { cookie: partner })).status, 404);
+      assert.equal((await h.request("/api/managed-media/" + asset.id, { cookie: owner })).status, 200);
+      if (process.env.MOBILE_PLAYWRIGHT)
+        await (await import("./mobile-check.mjs")).check(h, { owner, rep, cashier, finance, clientId });
+    } catch (error) {
+      console.error(h.output().slice(-2400));
+      throw error;
+    }
+  },
+);

@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const denied = checkClientAuthRequest(request);
+  const denied = await checkClientAuthRequest(request);
   if (denied) return denied;
   try {
     const result = await signInClient(await readClientBody(request));
