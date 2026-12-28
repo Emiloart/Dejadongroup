@@ -2,6 +2,24 @@
 
 The supported application runtime is pinned in `package.json` and `package-lock.json` (Next.js 15.5.28, React 19.3.1 and sharp 0.35.5). Build against the lockfile with the supported Node.js runtime. See the [framework and request-context decision](../decisions/0005-supported-framework-and-request-context.md).
 
+## Mobile administration requirement
+
+All staff workspaces under `/admin` must be fully usable on phones. Apply the layout, touch-target, form, keyboard, accessibility, security-parity and mobile acceptance requirements in [administration architecture](architecture.md#mobile-administration-requirement). This includes field claim submission, cashier validation and Finance reconciliation; these are not desktop-only workflows. Do not release an administrative workflow that can only be completed on desktop.
+
+## Preview, Vercel and persistent form writes
+
+The current JSON-backed forms and administrative mutations require a persistent writable data directory. A serverless preview filesystem must not be treated as durable storage: writes may be ephemeral, isolated between instances or lost when an instance is replaced. The current deployment's exact Vercel production/preview split and the write paths used by each public form have not been verified by this runbook; do not assume Vercel is safe for authoritative customer submissions merely because pages render.
+
+Before enabling any Vercel preview for external visitors, inventory every public and authenticated form/API that writes to local JSON or local uploads, including newsletter signup and contact/partner/customer forms. Disable those write actions in preview using explicit server-side environment guards, or connect them only to isolated durable test services. Do not rely on a banner alone if the endpoint still accepts a submission that appears persisted. Verify production writes reach the intended durable backend.
+
+The approved target remains the OCI Frankfurt application runtime with PostgreSQL and object storage after service validation and migration. Vercel may provide preview builds only where write paths are disabled or deliberately backed by isolated durable test services. Do not split production page rendering and authoritative writes across hosts without an explicit architecture decision, session/origin review and end-to-end verification.
+
+## Shared rate limiting
+
+Application attempt limits currently include process-local state and are not a durable shared control. Keep trusted reverse-proxy rate limits in front of the application to absorb floods before requests reach application/database code. The proxy must strip client-supplied forwarding headers and set trusted client address/protocol values.
+
+For the PostgreSQL target, implement shared application-level rate limits using an atomic database operation (for example, one `INSERT ... ON CONFLICT ... DO UPDATE` per attempt against a keyed time-window record). Define keys by action and privacy-preserving subject identifier; do not store raw passwords, session tokens or unnecessary raw IP/email values. Handle concurrent requests safely, return the effective count/block state, expire/clean old windows and index lookup/cleanup fields. Apply consistently to staff/client/partner sign-in, activation, password confirmation and other abuse-sensitive endpoints. Proxy and application limits are complementary. Do not enable multiple replicas while security-critical limits or coordination remain process-local.
+
 ## Before rollout
 
 1. Use a persistent restricted directory for `DEJADON_DATA_DIR`, production HTTPS and exactly **one Node application process**. Do not use a PM2 cluster, multiple containers, serverless replicas or a second maintenance writer on this adapter. A multi-process transactional database/object-store adapter is a separate infrastructure project.
@@ -76,9 +94,12 @@ Before enabling production collection:
 
 - Confirm the Paystack production account supports the intended bank-transfer customer journey. Document the actual transfer instructions and provider verification mechanism; do not assume a dedicated virtual account exists unless it has been provisioned and tested.
 - Implement server-side verification, unique references, idempotent webhook/reconciliation processing and exception handling for digital contributions. Credit only after provider verification.
-- Implement a restricted staff cash-collection interface and API. Require an authorized staff identity, selected client and active savings account, amount received, collection timestamp, unique receipt/reference and explicit confirmation before posting.
+- Implement a phone-usable field claim interface: representative enters customer user ID and claimed amount; server binds staff identity and submission time, enforces client scope and creates a pending claim only. This action does not create a savings credit or represent cash as received by De Jadon.
+- Implement a phone-usable office cashier workspace. The cashier sees customer name, user ID, active savings account, claimed amount and handover batch; physically counts cash; records actual received amount; and validates/rejects/short-receives each claim. Only cashier validation posts the actual amount to the shared ledger.
+- Enforce person-level separation: claimant cannot validate own claim; cashier cannot validate own claim; Finance cannot reconcile batches containing their own claims/validations; Super Admin cannot bypass these restrictions.
+- Track claimed-but-unvalidated exposure by representative, with count, total, age and exceptions. Label it as claimed cash awaiting handover, not verified custody.
 - Ensure cash and digital contributions create distinct, source-labelled entries in the same ledger. Derive balances from confirmed ledger entries only. Use compensating entries for corrections; never silently edit or delete a confirmed contribution.
-- Add a cash register and reconciliation controls for physical cash held and subsequent deposits. Recording a cash collection must not imply that it has been deposited or independently settled.
+- Add a cash register and Finance reconciliation controls for cash validated at the office and subsequent deposits. Cashier validation is receipt into De Jadon custody; it is not proof of bank deposit.
 - Test customer statements, duplicate submissions, staff permission boundaries, reversals, refunds, over-target cases, concurrent updates, backup/restore and reconciliation exceptions using isolated fixtures.
 
 Do not enable live savings collection or accept operational cash contributions until the custody/handling arrangements, responsible staff, customer terms, financial controls and applicable approvals are documented and the production workflows have passed acceptance testing.
