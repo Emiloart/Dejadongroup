@@ -19,7 +19,7 @@ export const rolePermissions = {
   agro_real_estate_admin: ["agro.clients.read", "agro.clients.create", "agro.clients.manage", "agro.clients.activate", "agro.properties.manage", "agro.investments.manage", "agro.withdrawals.review", "agro.documents.manage"],
   finance_admin: ["finance.transactions.read", "finance.transactions.reconcile", "finance.refunds.review", "finance.withdrawals.approve", "finance.reports.read"],
   cashier: ["savings.cash.read", "savings.cash.receive"],
-  field_representative: ["agro.clients.read", "clients.services.read", "savings.read", "savings.enrollments.manage"],
+  field_representative: ["agro.clients.read", "clients.services.read", "savings.read", "savings.enrollments.manage", "savings.cash.claim"],
   content_editor: ["content.read", "content.create", "content.update", "content.media.manage"],
   content_publisher: ["content.read", "content.publish"]
 } satisfies Record<string, Permission[]>;
@@ -29,6 +29,7 @@ export type AdminPrincipal = { id: string; email: string; name: string; roles: D
 export function effectivePermissions(roles: DepartmentRole[], grants: Permission[], denied: Permission[]) {
   const superAdmin = roles.includes("super_admin");
   const allowed = [...new Set(roles.flatMap((role) => rolePermissions[role] as Permission[]).concat(grants))].filter((permission) =>
+    !(permission.startsWith("savings.cash.") && denied.includes("savings.cash.read")) &&
     (permission !== "savings.cash.receive" || roles.includes("cashier")) &&
     (permission !== "savings.cash.reconcile" || roles.includes("finance_admin")) &&
     (permission !== "savings.cash.claim" || roles.includes("field_representative")) &&

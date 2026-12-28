@@ -64,12 +64,13 @@ test(
         )
       ).client;
       const clientId = client.id;
+      assert.match(clientId, /^DJ-C-[0-9A-F]{12}$/);
       const { token } = await call("/api/admin/clients/" + clientId + "/token", owner, { action: "issue" });
       const activation = await h.request("/api/client/register", {
         method: "POST",
         body: { token, email: client.email, password: "test-client-password" },
       });
-      await h.json(activation, 201);
+      assert.equal((await h.json(activation, 201)).client.id, clientId);
       const user = h.cookie(activation);
       const savings = (body) => call("/api/client/services/flexisave", user, body);
       await call("/api/admin/clients/" + clientId + "/services", owner, {
@@ -100,7 +101,7 @@ test(
       const accountId = (await savings()).accounts[0].account.id;
       for (const action of ["review", "approve", "activate"])
         await managed({ operation: "enrollment", action, accountId, reason: "Verified test enrollment" });
-      async function staff(name, roles, grants, clients = [clientId]) {
+      async function staff(name, roles, grants, clients = [clientId], denied = []) {
         const email = name + "@example.test",
           password = "test-" + name + "-staff-password";
         const { invitation } = await call("/api/admin/governance/users", owner, {
@@ -108,6 +109,7 @@ test(
           name,
           roles,
           grants,
+          denied,
           scope: { clients, partners: [] },
           confirm: true,
           reason: "Fixture staff setup",
@@ -123,11 +125,17 @@ test(
       const cashier = await staff("cashier", ["cashier", "finance_admin"], ["savings.cash.reconcile"]);
       const finance = await staff("finance", ["finance_admin"], ["savings.cash.reconcile"]);
       const reviewer = await staff("second", ["finance_admin"], ["savings.cash.reconcile"]);
-      const outsider = await staff("outside", ["field_representative"], ["savings.cash.claim"], []);
+      const fieldOnly = await staff("collector", ["field_representative"], []);
+      const denied = await staff("denied", ["field_representative"], [], [clientId], ["savings.cash.claim"]);
+      const outsider = await staff("outside", ["field_representative"], [], []);
       const cash = (cookie, body, status) =>
         call("/api/admin/cash", cookie, body ? { ...body, confirm: true } : undefined, status);
       const claim = { action: "claim", clientId, accountId, key: randomUUID(), amount: "10000", claimantId: "forged" };
+      assert.deepEqual((await cash(fieldOnly)).accounts.map((a) => a.id), [accountId]);
+      assert.deepEqual((await cash(outsider)).accounts, []);
       await cash(outsider, claim, 404);
+      await cash(denied, claim, 403);
+      await cash(owner, claim, 403);
       await cash(user, claim, 401);
       const { reference } = await cash(rep, claim);
       assert.equal((await cash(rep, claim)).reference, reference);
@@ -139,6 +147,7 @@ test(
         lines: [{ claim: reference, amount: "9000", reason: "Fixture variance" }],
       };
       await cash(rep, batch, 403);
+      await cash(fieldOnly, batch, 403);
       await cash(
         cashier,
         { ...batch, total: "10000", lines: [...batch.lines, { claim: "invalid-claim", amount: "1000" }] },
@@ -150,6 +159,7 @@ test(
       assert.equal((await savings()).accounts[0].totals.balanceKobo, 900000);
       const deposit = { action: "deposit", amount: "9000", batch: result.reference, reference: "TEST-DEPOSIT" };
       await cash(rep, deposit, 403);
+      await cash(fieldOnly, deposit, 403);
       await cash(cashier, deposit, 403);
       await cash(finance, deposit);
       const line = (await cash(finance)).lines[0];
@@ -169,7 +179,9 @@ test(
       };
       await cash(finance, approval, 403);
       await cash(reviewer, approval);
+      assert.equal((await savings()).bankTransferAvailable, true);
       const digital = await savings({ action: "contribute", accountId });
+      assert.deepEqual(h.transactions.get(digital.reference).channels, ["bank_transfer"]);
       h.pay(digital.reference, { channel: "bank_transfer" });
       const verify = { action: "verify", accountId, reference: digital.reference };
       await Promise.all([
@@ -185,6 +197,11 @@ test(
       assert.doesNotMatch(JSON.stringify(view), /Fixture variance|TEST-DEPOSIT|cashierId|claimantId|Correction test/);
       await assert.rejects(app.query('UPDATE savings_ledger SET "amountKobo"=1'), /permission denied/);
       await assert.rejects(app.query("DELETE FROM audit_events"), /permission denied/);
+      if (process.env.MOBILE_PLAYWRIGHT)
+        await (await import("./mobile-check.mjs")).check(h, {
+          owner, rep: fieldOnly, cashier, finance, clientId, accountId, user,
+        });
+      if (process.env.COLLECTIONS_ONLY === "1") return;
       const subscriptions = await Promise.all(
         Array.from({ length: 12 }, () =>
           h.request("/api/newsletter", {
@@ -254,8 +271,6 @@ test(
       );
       assert.equal((await h.request("/api/managed-media/" + asset.id, { cookie: partner })).status, 404);
       assert.equal((await h.request("/api/managed-media/" + asset.id, { cookie: owner })).status, 200);
-      if (process.env.MOBILE_PLAYWRIGHT)
-        await (await import("./mobile-check.mjs")).check(h, { owner, rep, cashier, finance, clientId });
     } catch (error) {
       console.error(h.output().slice(-2400));
       throw error;

@@ -45,6 +45,11 @@ export type AdminClient = ClientDetails & {
   tokenExpiresAt: string | null;
 };
 
+export function normalizeClientId(input: string) {
+  const id = input.trim();
+  return /^dj-c-/i.test(id) ? id.toUpperCase() : id;
+}
+
 export function clientMoney(value: number | null) {
   return value === null ? "Not provided" : new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(value);
 }

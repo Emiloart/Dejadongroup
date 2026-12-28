@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { adminButton, AdminFeedback, AdminField, adminInput, adminPanel } from "@/components/admin-workspace-ui";
+import { normalizeClientId } from "@/lib/client-types";
 import type { Permission } from "@/lib/admin-permissions";
 import type { CashLine, CashView } from "@/lib/cash";
 import { savingsMoney, serviceLabels } from "@/lib/savings-types";
@@ -45,7 +47,7 @@ function Identity({ line }: { line: CashLine }) {
       <strong className="text-base">
         {line.fullName} · {serviceLabels[line.service]}
       </strong>
-      <p>Client {line.clientId}</p>
+      <p>Client ID {line.clientId}</p>
       <p>Account {line.id}</p>
       <p>Claim {line.claim}</p>
       <p>
@@ -61,6 +63,7 @@ const sum = (rows: CashLine[]) => rows.reduce((n, l) => n + (l.receivedKobo || 0
 export function AdminCash({ permissions }: { permissions: Permission[] }) {
   const [view, setView] = useState<CashView | null>(null);
   const [client, setClient] = useState("");
+  const [accountId, setAccountId] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -75,9 +78,18 @@ export function AdminCash({ permissions }: { permissions: Permission[] }) {
     setView(data);
   }, []);
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setClient(normalizeClientId(params.get("clientId") || ""));
+    setAccountId(params.get("accountId") || "");
     reload().catch((e) => setError(e.message));
   }, [reload]);
-  const eligible = view?.accounts.filter((a) => a.clientId === client.trim()) || [];
+  const eligible = view?.accounts.filter((a) => a.clientId === client) || [];
+  const customers = new Map(view?.accounts.map((a) => [a.clientId, a.fullName]));
+  const account = eligible.length === 1 ? eligible[0] : eligible.find((a) => a.id === accountId);
+  function chooseCustomer(id: string) {
+    setClient(normalizeClientId(id));
+    setAccountId("");
+  }
   const pending = view?.lines.filter((l) => !l.outcome) || [];
   const batches = [...new Set(view?.lines.flatMap((l) => (l.batchId ? [l.batchId] : [])))];
   const matches = (l: CashLine) =>
@@ -114,7 +126,7 @@ export function AdminCash({ permissions }: { permissions: Permission[] }) {
       form.reset();
       delete form.dataset.key;
       setSelected([]);
-      setClient("");
+      if (action === "claim") chooseCustomer("");
       setNotice(
         (action === "claim" ? "Pending cashier validation. No credit posted. " : "Recorded. ") + result.reference,
       );
@@ -143,62 +155,86 @@ export function AdminCash({ permissions }: { permissions: Permission[] }) {
         </button>
       </div>
       <p className="my-5 rounded-lg bg-orange-50 p-4 text-sm text-orange-950">
-        {view?.enabled
+        {!view ? "Checking cash availability…" : view.enabled
           ? "Test environment only. Use simulated handovers and deposits."
-          : "Live cash collection is disabled."}
+          : "Live cash collection is disabled. Cash entry requires a configured test environment."}
       </p>
       <div ref={feedback} tabIndex={-1}>
         <AdminFeedback error={error} notice={notice} />
       </div>
       {!view && !error && <p role="status">Loading cash records…</p>}
+      {view && !permissions.includes("savings.cash.claim") && permissions.includes("admin.roles.manage") && (
+        <section className={adminPanel + " mb-6 space-y-3"}>
+          <h2 className="text-xl">Set up field collections</h2>
+          <p className="text-sm leading-6">
+            Invite the person collecting cash as a field representative and assign their client IDs. They sign in
+            with their own account and choose Record cash collected. Each customer needs an active savings account.
+          </p>
+          <Link href="/admin/users" className={adminButton + " inline-flex items-center"}>Manage staff assignments</Link>
+        </section>
+      )}
+      {permissions.includes("savings.cash.claim") && (
+        <section id="claim" className="mb-6 scroll-mt-20 space-y-4">
+          <form onSubmit={(e) => submit(e, "claim")} className={adminPanel + " space-y-4"}>
+            <h2 className="text-2xl">Record cash collected</h2>
+            <p className="text-sm leading-6">
+              Test only. Submit at the collection point. Your name and the time are recorded automatically.
+              The claim stays pending until a separate cashier counts the cash and credits the amount received.
+            </p>
+            {view?.enabled && !customers.size && (
+              <p role="status" className="rounded-lg bg-orange-50 p-3 text-sm leading-6">
+                No assigned customers have active savings accounts. Ask your administrator to check your assigned
+                client IDs and the customer’s account activation.
+                {permissions.includes("savings.read") && (
+                  <Link href="/admin/savings" className="ml-1 font-semibold underline">Review savings accounts</Link>
+                )}
+              </p>
+            )}
+            <fieldset disabled={busy || !view?.enabled || !customers.size} className="min-w-0 space-y-4">
+              <AdminField label="Assigned customer">
+                <select value={eligible.length ? client : ""} className={adminInput} onChange={(e) => chooseCustomer(e.target.value)}>
+                  <option value="">Choose a customer or enter their ID below</option>
+                  {[...customers].map(([id, name]) => (
+                    <option value={id} key={id}>{name} · {id}</option>
+                  ))}
+                </select>
+              </AdminField>
+              <AdminField label="Client ID">
+                <input required value={client} name="clientId" onChange={(e) => chooseCustomer(e.target.value)}
+                  className={adminInput} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Enter or paste the client ID" />
+              </AdminField>
+              {view?.enabled && client && !eligible.length && (
+                <p role="status" className="text-sm">No assigned active savings account matches this ID.</p>
+              )}
+              <AdminField label="Savings account">
+                <select name="accountId" required disabled={!eligible.length} value={account?.id || ""}
+                  onChange={(e) => setAccountId(e.target.value)} className={adminInput}>
+                  <option value="" disabled>{eligible.length ? "Choose the account" : "Select a customer first"}</option>
+                  {eligible.map((a) => (
+                    <option key={a.id} value={a.id}>{serviceLabels[a.service]} · {a.id.slice(-8)}</option>
+                  ))}
+                </select>
+              </AdminField>
+              <fieldset key={account?.id || "unselected"} disabled={!account} className="min-w-0 space-y-4">
+                <Amount label="Amount collected (₦)" />
+                {account && <p className="break-words text-sm font-semibold">{account.fullName} · {serviceLabels[account.service]}</p>}
+                <Confirm label="Submit pending claim" />
+              </fieldset>
+            </fieldset>
+          </form>
+          <aside className={adminPanel + " space-y-2 text-sm leading-6"}>
+            <h2 className="text-xl">Paying digitally?</h2>
+            <p>
+              The customer signs in on their own device, opens {account ? serviceLabels[account.service] : "their active savings plan"} and
+              chooses {view?.checkout === "paystack" ? "Continue to Paystack" : "Pay by bank transfer"}.
+              The system sets the amount and verifies the payment. Never enter a transfer as cash.
+            </p>
+            {view && <p className="font-semibold">{view.checkout ? "Test checkout only." : "Digital checkout is unavailable in this environment."}</p>}
+          </aside>
+        </section>
+      )}
       {view?.enabled && (
         <fieldset disabled={busy} className="space-y-6">
-          {permissions.includes("savings.cash.claim") && (
-            <form onSubmit={(e) => submit(e, "claim")} className={adminPanel + " space-y-4"}>
-              <h2 className="text-2xl">Submit a field claim</h2>
-              <AdminField label="Customer ID">
-                <input
-                  required
-                  value={client}
-                  name="clientId"
-                  onChange={(e) => setClient(e.target.value.trim())}
-                  className={adminInput}
-                  autoCapitalize="none"
-                  autoComplete="off"
-                />
-              </AdminField>
-              {client && !eligible.length && (
-                <p role="status" className="text-sm">
-                  No assigned active savings account matches this ID.
-                </p>
-              )}
-              {eligible.length > 0 && (
-                <>
-                  <p className="font-semibold">{eligible[0].fullName}</p>
-                  <AdminField label="Savings account">
-                    <select
-                      name="accountId"
-                      required
-                      key={client}
-                      defaultValue={eligible.length === 1 ? eligible[0].id : ""}
-                      className={adminInput}
-                    >
-                      <option value="" disabled>
-                        Choose the account
-                      </option>
-                      {eligible.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {serviceLabels[a.service]} · {a.id.slice(-8)}
-                        </option>
-                      ))}
-                    </select>
-                  </AdminField>
-                  <Amount label="Claimed amount (₦)" />
-                  <Confirm label="Submit pending claim" />
-                </>
-              )}
-            </form>
-          )}
           <section className={adminPanel}>
             <h2 className="text-2xl">Claimed cash awaiting handover</h2>
             <p className="mt-2 text-sm">These amounts are unverified. All times are Lagos time.</p>

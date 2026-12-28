@@ -81,6 +81,8 @@ Admin APIs require persisted, revocable HTTP-only sessions, explicit permissions
 
 ## Agro-Real Estate client accounts
 
+When staff first save a new client, the server assigns a unique Client ID in the original dashboard format `DJ-C-` followed by 12 uppercase hexadecimal characters. The client dashboard and profile display it. Staff can search by ID in **Clients** and enter it in **Cash collections**. Each client keeps one ID across services and activation. Existing IDs remain valid. The activation token and each savings account reference are separate.
+
 1. Open `/admin/clients`, add the client's verified name and information, and save the record. Email is optional at this stage; if entered, activation must use that same address.
 2. Mark the information as verified and save. Enter the property name/location/reference, investment plan and progress, process steps, an **Actual Date with your own label** as available. Blank dates and balances display as unavailable rather than invented values. Manual balances are recorded through Finance approvals with reasons/references; client editors cannot arbitrarily alter them or mark withdrawals paid.
 3. Issue an activation token. Copy it immediately and provide it directly to the verified client; the raw token is shown only once. Tokens expire after seven days, can be revoked, and are invalidated by issuing a replacement. Client invite/referral links are not used.

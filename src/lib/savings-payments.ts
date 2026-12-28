@@ -3,37 +3,40 @@ import { randomUUID } from "node:crypto";
 import { appendAudit } from "@/lib/admin-audit";
 import { AdminError } from "@/lib/admin-store";
 import { readCollection, updateCollection, storageTransaction } from "@/lib/site-storage";
-import { appBaseUrl, paystack } from "@/lib/partner-services";
+import { savingsCheckout } from "@/lib/savings-channels";
+import { paystack } from "@/lib/partner-services";
 import { requireClientService } from "@/lib/client-services";
 import { ownSavingsAccount, savingsTotals } from "@/lib/savings-store";
-import { servicePaths, type FinanceLedgerEntry, type SavingsPayment } from "@/lib/savings-types";
+import { minimumCheckoutKobo, nextContributionKobo, servicePaths, type FinanceLedgerEntry, type SavingsPayment } from "@/lib/savings-types";
 import type { ClientDetails } from "@/lib/client-types";
 
 export const isSavingsReference = (reference: string) => /^DJ-SAVE-[a-f0-9-]{36}$/.test(reference);
-function requireTestProvider(collection = false) {
-  if (!process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_") || collection && process.env.SAVINGS_PAYMENTS_MODE !== "test") throw new AdminError("Savings collection is unavailable. Live payments require an approved custody arrangement and final terms; only an explicitly configured test environment is supported.", 503);
+function requireTestProvider() {
+  if (!process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_")) throw new AdminError("Savings collection is unavailable. Live payments require an approved custody arrangement and final terms; only an explicitly configured test environment is supported.", 503);
 }
 export async function initiateSavingsPayment(clientId: string, accountId: string) {
-  requireTestProvider(true); const base = appBaseUrl();
+  const checkoutConfig = savingsCheckout();
+  if (!checkoutConfig) throw new AdminError("Test checkout is unavailable. Check the payment configuration.", 503);
+  const { origin: base, channel } = checkoutConfig;
   const payment = await storageTransaction(async () => {
     const account = await ownSavingsAccount(clientId, accountId);
     const client = (await readCollection<ClientDetails>("clients")).find((item) => item.id === clientId);
     if (!client?.verified || !client.activatedAt || client.accessStatus && client.accessStatus !== "active" || account.accountStatus !== "active") throw new AdminError("An active, approved account is required.", 409);
     const totals = savingsTotals(account, await ledgerFor({accountId}));
-    const amountKobo = Math.min(account.plan.contributionKobo, totals.remainingKobo ?? account.plan.contributionKobo);
+    const amountKobo = nextContributionKobo(account.plan.contributionKobo, totals.remainingKobo);
     if (!amountKobo) throw new AdminError("This plan's target has already been reached.", 409);
-    if (amountKobo < 5000) throw new AdminError("This installment is below Paystack's NGN minimum. Contact the team to review the plan.", 409);
+    if (amountKobo < minimumCheckoutKobo) throw new AdminError("This installment is below Paystack's NGN minimum. Contact the team to review the plan.", 409);
     return updateCollection<SavingsPayment, SavingsPayment>("finance-payments", async (items) => {
       if (items.some((item) => item.accountId === accountId && (item.status === "pending" || item.status === "exception"))) throw new AdminError("Check the existing payment before starting another contribution.", 409);
       const now = new Date().toISOString(); const reference = `DJ-SAVE-${randomUUID()}`;
-      const intent: SavingsPayment = { id: randomUUID(), reference, clientId, accountId, amountKobo, currency: "NGN", providerMode: "test", channel: process.env.SAVINGS_BANK_TRANSFER === "test" ? "bank_transfer" : "paystack", payerEmail: client.email, transactionId: null, checkoutUrl: null, status: "pending", providerStatus: "initializing", receivedKobo: null, exception: "", createdAt: now, updatedAt: now, paidAt: null };
+      const intent: SavingsPayment = { id: randomUUID(), reference, clientId, accountId, amountKobo, currency: "NGN", providerMode: "test", channel, payerEmail: client.email, transactionId: null, checkoutUrl: null, status: "pending", providerStatus: "initializing", receivedKobo: null, exception: "", createdAt: now, updatedAt: now, paidAt: null };
       await appendAudit({ actorId: `client:${clientId}`, action: "savings.payment.initiated", resource: "savings-payment", resourceId: reference, after: { accountId, amountKobo, providerMode: "test" } });
       return { items: [...items, intent], result: intent };
     });
   });
   // Persist before contacting the provider. An ambiguous response remains pending for reconciliation.
   const account = await ownSavingsAccount(clientId, accountId);
-  const checkout = await paystack<{ reference: string; authorization_url: string }>("/transaction/initialize", { email: payment.payerEmail, amount: payment.amountKobo, currency: "NGN", reference: payment.reference, callback_url: `${base}/dashboard/client/${servicePaths[account.service]}?reference=${encodeURIComponent(payment.reference)}`, ...(process.env.SAVINGS_BANK_TRANSFER === "test" ? {channels: ["bank_transfer"]} : {}), metadata: { accountId, service: account.service } });
+  const checkout = await paystack<{ reference: string; authorization_url: string }>("/transaction/initialize", { email: payment.payerEmail, amount: payment.amountKobo, currency: "NGN", reference: payment.reference, callback_url: `${base}/dashboard/client/${servicePaths[account.service]}?reference=${encodeURIComponent(payment.reference)}`, ...(payment.channel === "bank_transfer" ? {channels: ["bank_transfer"]} : {}), metadata: { accountId, service: account.service } });
   let url: URL; try { url = new URL(checkout.authorization_url); } catch { throw new AdminError("Payment initialization could not be confirmed. Check the existing reference.", 502); }
   if (checkout.reference !== payment.reference || url.protocol !== "https:" || url.hostname !== "checkout.paystack.com" || url.username || url.password) throw new AdminError("Payment initialization could not be confirmed. Check the existing reference.", 502);
   await updateCollection<SavingsPayment, void>("finance-payments", (items) => { const intent = items.find((item) => item.reference === payment.reference)!; intent.checkoutUrl = url.href; if (intent.status === "pending") intent.providerStatus = "pending"; return { items, result: undefined }; });

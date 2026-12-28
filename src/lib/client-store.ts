@@ -88,6 +88,15 @@ function details(input: Record<string, unknown>) {
   };
 }
 
+// Allocate once, inside the same serialized write as the client record.
+function newClientId(clients: ClientRecord[]) {
+  let id: string;
+  do {
+    id = "DJ-C-" + randomBytes(6).toString("hex").toUpperCase();
+  } while (clients.some((client) => client.id === id));
+  return id;
+}
+
 export function saveClientRecord(input: Record<string, unknown>, id?: string) {
   const data = details(input);
   return updateCollection<ClientRecord, AdminClient>("clients", (items) => {
@@ -97,7 +106,7 @@ export function saveClientRecord(input: Record<string, unknown>, id?: string) {
     if (data.email && items.some((item) => item.id !== id && item.email === data.email)) throw new ContentError("This email is already assigned to another client.", 409);
     const now = new Date().toISOString();
     const record: ClientRecord = current ? { ...current, ...data, updatedAt: now, ...(!data.verified ? { tokenHash: null, tokenExpiresAt: null, sessions: [] } : {}) } : {
-      ...data, id: randomUUID(), createdAt: now, updatedAt: now, activatedAt: null, tokenHash: null, tokenExpiresAt: null, passwordSalt: null, passwordHash: null, sessions: []
+      ...data, id: newClientId(items), createdAt: now, updatedAt: now, activatedAt: null, tokenHash: null, tokenExpiresAt: null, passwordSalt: null, passwordHash: null, sessions: []
     };
     return { items: current ? items.map((item) => item.id === id ? record : item) : [...items, record], result: adminDetails(record) };
   });

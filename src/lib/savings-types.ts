@@ -48,3 +48,8 @@ export type FinanceLedgerEntry = {
   currency: "NGN"; channel: "cash" | "bank_transfer" | "paystack"; actorId: string;
 };
 export const savingsMoney = (kobo: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(kobo / 100);
+
+export const minimumCheckoutKobo = 5_000;
+export function nextContributionKobo(installment: number, remaining: number | null) {
+  return Math.min(installment, remaining ?? installment);
+}

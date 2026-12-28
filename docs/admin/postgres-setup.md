@@ -16,10 +16,14 @@ Set `SAVINGS_CASH_MODE=test` with PostgreSQL and `DEJADON_ENV` set to `developme
 
 | Operator | Setup in staff administration | Action at /admin/cash |
 | --- | --- | --- |
-| Field representative | Assign `field_representative`, scoped clients and `savings.cash.claim` | Enter the ID displayed in the client profile, select the active account when several qualify, and submit a claim. |
+| Field representative | Assign `field_representative` and specific client IDs. The role includes `savings.cash.claim`. | Select **Record cash collected**, choose the assigned customer by name or enter their ID, select the active account, enter the amount in naira and submit the pending claim. |
 | Office cashier | Assign `cashier` and the required client scope | Select pending lines, enter each count and the batch total. Enter zero for a rejection and explain every discrepancy. |
 | Finance officer | Assign `finance_admin`, `savings.cash.reconcile` and access to the entire batch | Record the deposit reference, amount and any discrepancy. Review exceptions separately. |
 | Second Finance officer | Assign the same Finance access to another named person | Review a proposed correction and approve a compensating debit when warranted. |
+
+Sign in as the field representative and choose **Record cash collected** on the staff dashboard. The same action under **Client savings** opens the form with that account selected. The list includes only assigned, verified and activated clients with an enabled service and active savings account. When a client has multiple eligible accounts, check the service and account reference before submitting. A Super Admin can invite a representative through **Administrators**. Super Admin alone cannot submit a field claim.
+
+For digital contributions, the customer signs in on their own device and chooses **Pay by bank transfer** on the client dashboard or under **Make a contribution** on the active plan. This button requires test checkout and the bank transfer channel configured above. General Paystack test checkout is labelled separately. If setup is incomplete, the account displays availability information. A pending payment offers **Check payment status**. Never record a transfer as cash.
 
 Access changes revoke staff sessions. Sensitive actions require recent password confirmation. No role overrides personal conflicts. A pending claim never contributes to a balance. The customer sees the counted credit after receipt validation. Deposits do not change savings. The first version records one deposit per batch and one correction request per receipt. Over-claim or over-target receipts require review before acceptance. No automatic overnight custody or exception deadline is assumed.
 
