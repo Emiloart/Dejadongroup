@@ -340,6 +340,11 @@ h1.section-heading {
   transition: color .18s, background-color .18s, transform .18s, scale .18s;
 }
 
+/* Switch foreground and background together when a control reverses its colours. */
+body button[aria-pressed], .public-site button[aria-pressed] {
+  transition-property: transform, scale, box-shadow;
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .business-card:hover, .story-card:hover {
     transform: translateY(-3px);
@@ -358,8 +363,8 @@ h1.section-heading {
 }
 
 @keyframes enter-section {
-  from { opacity: .85; transform: translateY(.75rem); }
-  to { opacity: 1; transform: none; }
+  from { transform: translateY(.75rem); }
+  to { transform: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

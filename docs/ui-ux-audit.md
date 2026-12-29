@@ -41,7 +41,15 @@ The homepage keeps full-width photography, autoplay and a green footer. The buil
 
 In the photo viewer, swipe to change pictures, pinch to zoom up to 4× and drag to pan. The zoom buttons and the +, minus and 0 keys provide alternatives. The view resets when changing photographs. Gallery and marketplace category links load the filtered results directly and keep the category controls in view. This addresses an intermittent failure in which rapid filter changes left the previous results on screen.
 
-## Photography and navigation review on 29 December
+Two contrast issues appeared with motion enabled. A section reveal dimmed related product links below the fold, and the login controls briefly showed light text on a light background during account changes. Sections now move into place at full opacity. Pressed buttons switch their foreground and background colours together.
+
+The production build, marketplace integration test and public, client and staff browser workflows passed. All six repetitions of switching between empty and populated product categories passed. A real-time check confirmed that hover, touch and keyboard focus pause the homepage and that rotation resumes on pointer exit.
+
+The final Chromium run with motion enabled covered 65 states at ten widths from 320 to 1440 pixels. It found no horizontal overflow or clipped text in 650 layout checks. All 130 automated accessibility scans reported zero violations. The sampled internal links and fragment destinations matched, and the browser reported no page exceptions. The comparison viewer loaded 108 pairs across 18 views, two sizes and three previous versions.
+
+Across 42 photo and viewport combinations, the lowest estimated contrast under the sampled text was 5.30 to 1, on the partner page at 390 pixels. The opening homepage slide measured 6.86 to 1 at 390 pixels and 6.74 to 1 at 1440 pixels. These measurements cover the tested crops and text positions only.
+
+## Earlier photography and navigation review on 29 December
 
 The revised opening slide places the heading below the building sign and omits the small label above the heading. The three business slides retain their labels. A narrow screen uses a taller crop of the same landscape photograph. The footer uses forest green (`#063D30`) with a white logo and light links.
 
