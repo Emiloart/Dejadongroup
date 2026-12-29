@@ -29,7 +29,7 @@ export default async function HomePage() {
     <SiteLayout>
       <HomeHeroCarousel slides={homeHeroSlides} />
       <PageSection tinted>
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <div className="grid gap-5 md:grid-cols-[0.85fr_1.15fr] md:gap-10 lg:gap-20">
           <SectionHeader title={about?.title || "About De Jadon Group"} eyebrow="Who we are" />
           <div>
             <p className="max-w-2xl text-lg leading-8 text-stone-600">{about?.body || "De Jadon Group brings together agriculture, real estate and Flexisave to help individuals, families and businesses build and preserve wealth."}</p>
@@ -38,7 +38,7 @@ export default async function HomePage() {
         </div>
       </PageSection>
       <PageSection>
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 lg:mb-10">
           <SectionHeader title="Our businesses" eyebrow="What we do" />
           <ButtonLink href="/businesses" variant="secondary">Explore all businesses</ButtonLink>
         </div>
@@ -48,7 +48,7 @@ export default async function HomePage() {
         <HeroBackground image={heroMedia.partner} />
         <div className="hero-copy">
           <p className="hero-eyebrow text-xs font-semibold uppercase tracking-[0.16em]">Partner Programme</p>
-          <h2 id="partner-promo-heading" className="mt-4 text-3xl font-medium leading-[1.12] tracking-tight sm:text-4xl">Grow with us.</h2>
+          <h2 id="partner-promo-heading" className="mt-4 section-heading">Grow with us.</h2>
           <p className="mt-5 max-w-xl text-base leading-8 sm:text-lg">The Partner Programme allows individuals to introduce De Jadon Group to prospective customers and earn a 10% commission when a referred prospect becomes a paying client.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href="/partner-program">Explore the programme</ButtonLink>
@@ -57,35 +57,35 @@ export default async function HomePage() {
         </div>
       </section>
       <PageSection tinted>
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <div className="grid gap-5 md:grid-cols-[0.85fr_1.15fr] md:gap-10 lg:gap-20">
           <div>
             <SectionHeader title="Meet our founder" eyebrow="Leadership" />
-            <ContentPhoto name="ceo" aspectRatio={4 / 5} className="mt-6 max-w-[320px]" imageClassName="object-[50%_20%]" sizes="(min-width: 640px) 320px, 85vw" />
+            <ContentPhoto name="ceo" aspectRatio={4 / 5} className="mt-6 max-w-[380px]" imageClassName="object-[50%_20%]" sizes="(min-width: 768px) 380px, 92vw" />
           </div>
           <div className="max-w-2xl">
             <h3 className="text-2xl text-ink">Ifeanyi Luke Ananwude</h3>
             <p className="mt-2 text-sm text-stone-500">Managing Director and founder of De Jadon Group.</p>
             <p className="mt-5 leading-7 text-stone-600">He is passionate about creating sustainable value through Agro Real Estate, Agriculture and business innovation, guided by integrity, excellence and a customer-first approach.</p>
-            <blockquote className="mt-6 text-base leading-8 text-stone-700">“{founderMessage}”</blockquote>
+            <blockquote className="founder-quote mt-6 text-forest">“{founderMessage}”</blockquote>
             <div className="mt-4"><ButtonLink href="/about" variant="secondary">Meet De Jadon Group</ButtonLink></div>
           </div>
         </div>
       </PageSection>
       <PageSection>
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <div className="grid gap-5 md:grid-cols-[0.85fr_1.15fr] md:gap-10 lg:gap-20">
           <SectionHeader title="Frequently asked questions" eyebrow="Browse by topic" />
           <HomeFaq sections={homeFaqSections} />
         </div>
       </PageSection>
       <PageSection tinted>
-        <div id="contact" className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+        <div id="contact" className="grid gap-7 md:grid-cols-[0.8fr_1.2fr] md:gap-10 lg:gap-16">
           <div className="max-w-md">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orangeAction">Let’s talk</p>
-            <h2 className="mt-3 text-3xl font-normal tracking-tight sm:text-4xl">Find your next opportunity.</h2>
+            <h2 className="mt-3 section-heading text-forest">Find your next opportunity.</h2>
             <p className="mt-4 text-sm leading-7 text-stone-600">Speak with our team about products, productive land or partnering with De Jadon Group.</p>
             <ButtonLink href="/contact" className="mt-6">Contact our team</ButtonLink>
           </div>
-          <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
             <div><dt className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">WhatsApp sales support</dt><dd className="mt-2"><a href={salesWhatsapp.href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold hover:text-orangeAction"><SocialIcon platform="whatsapp" className="h-5 w-5 shrink-0" />{salesWhatsapp.phone}</a></dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Call us</dt><dd className="mt-2"><a href="tel:+2348070458759" className="inline-flex min-h-11 items-center break-words text-base font-semibold hover:text-orangeAction">08070458759</a></dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Email us</dt><dd className="mt-2"><a href="mailto:dejadongroup@gmail.com" className="inline-flex min-h-11 items-center break-all text-base font-semibold hover:text-orangeAction">dejadongroup@gmail.com</a></dd></div>

@@ -33,7 +33,23 @@ The table uses computed colour pairs for normal text. The target was at least 4.
 
 The baseline scan covered 56 route and account states at 390 and 1440 CSS pixels. Axe reported 286 contrast instances, eight heading-order instances and one duplicate landmark across 54 states. These are counts of rendered elements, including shared elements repeated across pages and widths. Manual screenshot review also identified the photograph contrast problem.
 
-## Photography and navigation review on 29 December
+## Responsive design and logo review on 29 December
+
+The public site now uses locally hosted Newsreader headings and DM Sans body text. Heading sizes, line lengths, image crops and section spacing adapt to the available screen space. The shared logo uses the outlines already in the artwork, with individually positioned letters in “JADON”. This keeps the spacing consistent when a browser lacks the original typeface. The local comparison in `.data/ui-audit/logo-spacing.png` shows both versions at three sizes.
+
+The homepage keeps full-width photography, autoplay and a green footer. The building sign stays above the opening text on narrow phones. The header compacts on scroll and moves out of the way on short landscape screens. The tablet menu and the two-card business carousel support keyboard navigation. Cards and photo placeholders reserve space during loading. Reduced motion disables autoplay, section reveals and hover movement.
+
+In the photo viewer, swipe to change pictures, pinch to zoom up to 4× and drag to pan. The zoom buttons and the +, minus and 0 keys provide alternatives. The view resets when changing photographs. Gallery and marketplace category links load the filtered results directly and keep the category controls in view. This addresses an intermittent failure in which rapid filter changes left the previous results on screen.
+
+Two contrast issues appeared with motion enabled. A section reveal dimmed related product links below the fold, and the login controls briefly showed light text on a light background during account changes. Sections now move into place at full opacity. Pressed buttons switch their foreground and background colours together.
+
+The production build, marketplace integration test and public, client and staff browser workflows passed. All six repetitions of switching between empty and populated product categories passed. A real-time check confirmed that hover, touch and keyboard focus pause the homepage and that rotation resumes on pointer exit.
+
+The final Chromium run with motion enabled covered 65 states at ten widths from 320 to 1440 pixels. It found no horizontal overflow or clipped text in 650 layout checks. All 130 automated accessibility scans reported zero violations. The sampled internal links and fragment destinations matched, and the browser reported no page exceptions. The comparison viewer loaded 108 pairs across 18 views, two sizes and three previous versions.
+
+Across 42 photo and viewport combinations, the lowest estimated contrast under the sampled text was 5.30 to 1, on the partner page at 390 pixels. The opening homepage slide measured 6.86 to 1 at 390 pixels and 6.74 to 1 at 1440 pixels. These measurements cover the tested crops and text positions only.
+
+## Earlier photography and navigation review on 29 December
 
 The revised opening slide places the heading below the building sign and omits the small label above the heading. The three business slides retain their labels. A narrow screen uses a taller crop of the same landscape photograph. The footer uses forest green (`#063D30`) with a white logo and light links.
 
@@ -63,7 +79,7 @@ The broad audit used 41 public states, six client states, three partner states a
 ### Repeating the workflow checks
 
 - Run `npm run build` before browser and integration checks. The browser harness uses a temporary data directory, test identities and local provider interception.
-- With a local Playwright package and matching Chromium installed, set `MOBILE_PLAYWRIGHT` to the package path and run `npm run test:ui`. This covers keyboard and touch navigation, reduced motion, FAQ links, photo browsing, product filters and empty results, login validation, newsletter signup, client activation and services, support, staff sign-in, password confirmation, client search and a draft product upload.
+- With a local Playwright package and matching Chromium installed, set `MOBILE_PLAYWRIGHT` to the package path and run `npm run test:ui`. This covers keyboard and touch navigation, compact headers, tablet carousel controls, slideshow timing, reduced motion, FAQ links, gallery zoom, panning, category filters and empty results, login validation, newsletter signup, client activation and services, support, staff sign-in, password confirmation, client search and a draft product upload.
 - With the loopback PostgreSQL cluster available, run `npm run test:postgres` with the same variable set. The extra mobile checks exercise scoped staff pages, a pending cash claim, a short handover, deposit reconciliation and a simulated bank transfer. The suite creates and removes a separate test database.
 - The local screenshot comparison is in `.data/ui-audit/comparison.html` in the tested workspace. It uses synthetic data and the adjacent PNG files. The evidence folder is ignored by Git.
 

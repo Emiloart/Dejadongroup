@@ -9,7 +9,7 @@ type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 
 export function ButtonLink({ href, children, variant = "solid", className = "", ...props }: ButtonLinkProps) {
   const base =
-    "inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-card px-4 py-2.5 text-center text-sm font-semibold transition-colors sm:px-5";
+    "site-button inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition-colors sm:px-5";
   const styles =
     variant === "solid"
       ? "bg-orangeAction text-white hover:bg-orange-800"

@@ -53,7 +53,50 @@ async function checkKeyboardRegion(page, name) {
   assert.ok(await region.evaluate((el) => el.tabIndex === 0 && el === document.activeElement), name);
 }
 
-async function publicSite() {
+async function checkGalleryZoom(page, viewer) {
+  const reset = button(page, "Reset zoom");
+  await button(page, "Zoom in").tap();
+  assert.equal(await reset.textContent(), "150%");
+  await page.keyboard.press("0");
+  assert.equal(await reset.textContent(), "100%");
+
+  const session = await page.context().newCDPSession(page);
+  const box = await viewer.locator("img").boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const touch = async (type, offsets) => {
+    await session.send("Input.dispatchTouchEvent", {
+      type, touchPoints: offsets.map((dx, id) => ({ x: x + dx, y, id }))
+    });
+    // Allow each touch frame to paint before sending the next set of contact points.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  };
+  try {
+    await touch("touchStart", [-40, 40]);
+    await touch("touchMove", [-90, 90]);
+    await page.waitForFunction(() => parseFloat(document.querySelector('[aria-label="Reset zoom"]').textContent) > 150);
+    await touch("touchEnd", []);
+    await touch("touchStart", [80]);
+    await touch("touchMove", [-80]);
+    await page.waitForFunction(() => new DOMMatrix(getComputedStyle(document.querySelector("dialog img")).transform).m41 < 0);
+    await touch("touchEnd", []);
+    await viewer.getByText(/^1 of /).waitFor();
+    await reset.click();
+    assert.equal(await reset.textContent(), "100%");
+    await touch("touchStart", [80]);
+    await touch("touchMove", [-80]);
+    await touch("touchEnd", []);
+    await viewer.getByText(/^2 of /).waitFor();
+    await button(page, "Zoom in").tap();
+    await button(page, "Previous photo").tap();
+    await viewer.getByText(/^1 of /).waitFor();
+    assert.equal(await reset.textContent(), "100%");
+  } finally {
+    await session.detach();
+  }
+}
+
+async function checkHeroAndNavigation() {
   const page = await openPage();
   await page.clock.install();
   await visit(page, "/");
@@ -70,7 +113,10 @@ async function publicSite() {
   assert.equal(await hero.locator("button").count(), 0);
   assert.equal(await page.locator("footer").evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(6, 61, 48)");
   await page.setViewportSize({ width: 320, height: 740 });
-  assert.deepEqual(await activeImage.boundingBox(), await hero.boundingBox());
+  const mobileImage = await activeImage.boundingBox();
+  const mobileHero = await hero.boundingBox();
+  assert.equal(mobileImage.width, mobileHero.width);
+  assert.ok(mobileImage.y <= mobileHero.y && mobileImage.y + mobileImage.height >= mobileHero.y + mobileHero.height - 1);
   await hero.hover();
   await hero.locator('[aria-live="polite"]').waitFor({ state: "attached" });
   await page.clock.fastForward(8500);
@@ -85,13 +131,31 @@ async function publicSite() {
   assert.ok(await agriculture.isVisible(), "Reduced motion should disable automatic rotation");
   await hero.press("ArrowLeft");
   await welcome.waitFor();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const action = await hero.getByRole("link", { name: "Contact" }).boundingBox();
+  assert.ok(action && action.y + action.height <= 568, "Both main actions should fit on a short phone");
   await scan(page);
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await page.locator('header[data-compact="true"]').waitFor();
+  await page.waitForFunction(() => document.querySelector(".header-logo").getBoundingClientRect().top >= 0);
   await button(page, "Open navigation").tap();
   await button(page, "Show business pages").tap();
   await page.getByRole("navigation", { name: "Mobile navigation" }).getByText("Flexisave").waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await button(page, "Open navigation").evaluate((el) => el === document.activeElement), true);
+  await button(page, "Open navigation").tap();
+  await button(page, "Show business pages").waitFor();
+  await page.keyboard.press("Escape");
+  const previews = page.getByRole("region", { name: "Business previews" });
+  await button(page, "Next business").tap();
+  await previews.getByText("2 to 3 of 3").waitFor();
+  await button(page, "Previous business").tap();
+  await previews.getByText("1 to 2 of 3").waitFor();
   await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('header[data-compact="false"]').waitFor();
   assert.deepEqual(await activeImage.boundingBox(), await hero.boundingBox());
   const businesses = button(page, "Businesses");
   await businesses.press("ArrowDown");
@@ -99,7 +163,15 @@ async function publicSite() {
   await page.keyboard.press("Escape");
   assert.equal(await businesses.evaluate((el) => el === document.activeElement), true);
   await scan(page);
+  await page.context().close();
+}
+
+async function publicSite() {
+  // Keep simulated slideshow time separate from navigation, touch and form timing.
+  await checkHeroAndNavigation();
+  const page = await openPage();
   await page.setViewportSize({ width: 360, height: 740 });
+  await visit(page, "/");
   await page.getByRole("link", { name: "Agriculture frequently asked questions", exact: true }).tap();
   await page.waitForURL("**/businesses/agriculture#faqs");
   const faq = page.locator("#faqs details").first();
@@ -110,6 +182,8 @@ async function publicSite() {
   await firstPhoto.tap();
   const viewer = page.getByRole("dialog", { name: "Photo viewer" });
   await viewer.waitFor();
+  await checkGalleryZoom(page, viewer);
+  await scan(page);
   await button(page, "Next photo").tap();
   await viewer.getByText(/^2 of /).waitFor();
   await page.keyboard.press("ArrowLeft");
@@ -117,11 +191,18 @@ async function publicSite() {
   await page.keyboard.press("Escape");
   await viewer.waitFor({ state: "hidden" });
   assert.equal(await firstPhoto.evaluate((el) => document.activeElement === el), true);
+  const photoFilters = page.getByRole("navigation", { name: "Gallery categories" });
+  await photoFilters.getByText("Agriculture", { exact: true }).tap();
+  await photoFilters.locator('[aria-current="page"]').filter({ hasText: "Agriculture" }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("category"), "agriculture");
   await visit(page, "/marketplace");
   const filters = page.getByRole("navigation", { name: "Product categories" });
   await filters.getByText("Crops").tap();
   await page.getByText("No products in this category yet").waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("category"), "crops");
   await filters.getByText("Fish products").tap();
+  await filters.locator('[aria-current="page"]').filter({ hasText: "Fish products" }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("category"), "fish");
   await page.getByRole("link", { name: /Fish Heads/ }).tap();
   await page.getByRole("link", { name: "Back to marketplace" }).waitFor();
   await scan(page);

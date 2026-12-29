@@ -9,7 +9,7 @@ export function ContentPhoto({ name, className = "", imageClassName = "", aspect
   sizes?: string;
 }) {
   const photo = contentPhotos[name];
-  return <div className={`relative overflow-hidden rounded-card bg-ink/5 ${className}`} style={{ aspectRatio: aspectRatio ?? photo.image.full.width / photo.image.full.height }}>
+  return <div className={`photo-frame relative overflow-hidden rounded-2xl bg-forest/5 ${className}`} style={{ aspectRatio: aspectRatio ?? photo.image.full.width / photo.image.full.height }}>
     <ResponsiveHeroImage asset={photo.image} alt={photo.alt} sizes={sizes} className={`object-cover ${imageClassName}`} />
   </div>;
 }

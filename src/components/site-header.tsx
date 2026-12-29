@@ -13,6 +13,7 @@ function isActivePath(pathname: string, href: string) {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const [compact, setCompact] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [businessesOpen, setBusinessesOpen] = useState(false);
   const [mobileBusinessesOpen, setMobileBusinessesOpen] = useState(false);
@@ -23,10 +24,20 @@ export function SiteHeader() {
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const update = () => setCompact(window.scrollY > 12);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  useEffect(() => {
     setMenuOpen(false);
     setBusinessesOpen(false);
-    setMobileBusinessesOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) setMobileBusinessesOpen(false);
+  }, [menuOpen]);
 
   useEffect(() => {
     function dismissOutside(event: Event) {
@@ -41,7 +52,7 @@ export function SiteHeader() {
       setBusinessesOpen(false);
       setMenuOpen(false);
     }
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 1120px)");
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       if (businessesOpen) {
@@ -65,13 +76,13 @@ export function SiteHeader() {
   }, [businessesOpen, menuOpen]);
 
   return (
-    <header ref={headerRef} className="site-header sticky top-0 z-40 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
+    <header ref={headerRef} data-compact={compact} className="site-header sticky z-40 bg-white/95 backdrop-blur">
+      <div className="header-row mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label="De Jadon Group, home" onClick={() => setMenuOpen(false)} className="block shrink-0 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orangeAction">
-          <BrandLogo className="h-10 w-auto sm:h-12" />
+          <BrandLogo priority className="header-logo h-10 w-auto sm:h-12" />
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-0.5 lg:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-0.5 min-[1120px]:flex">
           {mainNavigation.map((item) => {
             const active = isActivePath(pathname, item.href);
             if (item.label === "Businesses") {
@@ -121,14 +132,14 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined} onClick={() => setMenuOpen(false)} className="ml-auto inline-flex min-h-11 items-center rounded-card bg-orangeAction px-4 text-sm font-semibold text-white hover:bg-orange-800 lg:hidden">Login</Link>
+        <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined} onClick={() => setMenuOpen(false)} className="ml-auto inline-flex min-h-11 items-center rounded-card bg-orangeAction px-4 text-sm font-semibold text-white hover:bg-orange-800 min-[1120px]:hidden">Login</Link>
         <button
           ref={mobileMenuButtonRef}
           type="button"
           aria-label={menuOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? "mobile-navigation" : undefined}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-forest hover:bg-stone-100 lg:hidden"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-card text-forest hover:bg-stone-100 min-[1120px]:hidden"
           onClick={() => setMenuOpen((open) => !open)}
         >
           {menuOpen ? <X aria-hidden="true" className="h-6 w-6" /> : <Menu aria-hidden="true" className="h-6 w-6" />}
@@ -136,8 +147,8 @@ export function SiteHeader() {
       </div>
 
       {menuOpen ? (
-        <div id="mobile-navigation" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-t border-ink/10 bg-white px-4 py-3 shadow-lg lg:hidden">
-          <nav aria-label="Mobile navigation" className="mx-auto grid max-w-7xl gap-0.5 sm:px-1">
+        <div id="mobile-navigation" className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--header-height))] overflow-y-auto overscroll-contain bg-white px-4 py-3 shadow-lg sm:left-auto sm:right-6 sm:w-96 sm:rounded-b-2xl min-[1120px]:hidden">
+          <nav aria-label="Mobile navigation" className="grid gap-0.5">
             {mainNavigation.filter((item) => item.label !== "Login").map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
@@ -153,7 +164,7 @@ export function SiteHeader() {
                     <Link href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined} className={`block rounded-card px-3 py-3 text-sm font-semibold ${active ? "text-orangeAction" : "text-stone-700 hover:text-orangeAction"}`}>{item.label}</Link>
                   )}
                   {item.label === "Businesses" && mobileBusinessesOpen ? (
-                    <div id="mobile-business-links" className="ml-3 grid pl-3">
+                    <div id="mobile-business-links" className="ml-3 grid rounded-xl bg-warm pl-3">
                       {businesses.map((business) => (
                         <Link key={business.href} href={business.href} onClick={() => setMenuOpen(false)} aria-current={isActivePath(pathname, business.href) ? "page" : undefined} className="min-h-11 rounded-card px-3 py-3 text-sm font-medium text-stone-600 hover:text-orangeAction">{business.name}</Link>
                       ))}

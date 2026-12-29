@@ -9,7 +9,7 @@ export function ArticleImage({ article }: { article: NewsArticle }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [article.image]);
   return <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-agriculture/10">
-    {article.image && !failed ? <Image src={article.image} alt={article.title} fill sizes="(max-width: 640px) 280px, 340px" unoptimized className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" onError={() => setFailed(true)} /> : <Newspaper aria-hidden="true" className="h-10 w-10 text-agriculture/50" strokeWidth={1.25} />}
+    {article.image && !failed ? <Image src={article.image} alt={article.title} fill sizes="(max-width: 640px) 90vw, (max-width: 1024px) 46vw, 390px" unoptimized className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" onError={() => setFailed(true)} /> : <Newspaper aria-hidden="true" className="h-10 w-10 text-agriculture/50" strokeWidth={1.25} />}
   </div>;
 }
 
@@ -46,11 +46,11 @@ export function NewsCarousel({ articles }: { articles: NewsArticle[] }) {
   }
 
   return <section id="blogs-news" aria-labelledby="blogs-news-heading" className="bg-white">
-    <div className="mx-auto max-w-7xl px-5 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+    <div className="page-section mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-agriculture">From our world</p>
-          <h2 id="blogs-news-heading" className="mt-3 text-3xl tracking-tight sm:text-4xl">Blog & news</h2>
+          <h2 id="blogs-news-heading" className="section-heading mt-3 text-forest">Blog & news</h2>
           <p className="mt-4 text-sm leading-7 text-stone-600">Stories, perspectives and updates from agriculture, land and the De Jadon Group community.</p>
         </div>
         {articles.length > 1 && (position.previous || position.next) ? <div className="flex gap-2">
@@ -65,8 +65,8 @@ export function NewsCarousel({ articles }: { articles: NewsArticle[] }) {
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); step(event.key === "ArrowRight" ? 1 : -1); }
           if (event.key === "Home" || event.key === "End") { event.preventDefault(); show(event.key === "Home" ? 0 : articles.length - 1); }
         }}>
-          {articles.map((article) => <li key={article.id} className="w-[280px] max-w-[calc(100vw-3.5rem)] shrink-0 snap-start sm:w-[340px]">
-            <article className="h-full overflow-hidden rounded-card border border-ink/10 bg-white">
+          {articles.map((article) => <li key={article.id} className="w-[92%] shrink-0 snap-start sm:w-[calc((100%_-_1.5rem)/2)] lg:w-[calc((100%_-_3rem)/3)]">
+            <article className="story-card h-full overflow-hidden rounded-2xl bg-warm">
               <a href={article.url} target="_blank" rel="noopener noreferrer" className="group flex h-full flex-col focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orangeAction">
                 <ArticleImage article={article} />
                 <div className="flex flex-1 flex-col p-5">

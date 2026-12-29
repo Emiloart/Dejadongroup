@@ -60,11 +60,11 @@ export default function AboutPage() {
       </PageSection>
 
       <PageSection tinted>
-        <div className="mb-12 grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div className="mb-12 grid items-center gap-7 md:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div><SectionHeader title="Out in our community" eyebrow="Our people" /><p className="mt-5 max-w-md leading-7 text-stone-600">Meet the people behind De Jadon Group and see our team connecting with the community.</p></div>
           <ContentPhoto name="teamOutreach" className="mx-auto w-full max-w-[360px]" sizes="(min-width: 640px) 360px, 100vw" />
         </div>
-        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-3">
+        <div className="grid gap-x-12 gap-y-6 md:grid-cols-2 lg:grid-cols-3">
           {aboutSections.slice(1).map((section) => (
             <article key={section.title} className="pt-6">
               <h2 className="text-2xl font-medium text-ink">{section.title}</h2>
@@ -75,7 +75,7 @@ export default function AboutPage() {
       </PageSection>
 
       <PageSection>
-        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div className="grid gap-6 md:grid-cols-[0.8fr_1.2fr] md:gap-10 lg:gap-16">
           <SectionHeader title="Our areas of work" />
           <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
             <div className="pt-5"><h3 className="text-xl text-ink">Agriculture</h3><p className="mt-3 text-sm leading-7 text-stone-600">Managed agricultural opportunities and food production, with a focus on palm plantation development.</p></div>
@@ -86,7 +86,7 @@ export default function AboutPage() {
       </PageSection>
 
       <PageSection>
-        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div className="grid gap-6 md:grid-cols-[0.8fr_1.2fr] md:gap-10 lg:gap-16">
           <SectionHeader title="Core Values" />
           <ul className="grid gap-x-8 sm:grid-cols-2">
             {values.map((value) => (
