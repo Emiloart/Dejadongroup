@@ -97,6 +97,81 @@ html:has(dialog[open]) {
   font-weight: 600;
 }
 
+.public-site {
+  --header-height: clamp(4.25rem, 6vw, 5rem);
+  --section-space: clamp(2.5rem, 1.35rem + 4.2vw, 5.75rem);
+  --reading-size: clamp(1rem, 0.95rem + 0.21vw, 1.125rem);
+  font-family: var(--font-body), Arial, sans-serif;
+  font-size: var(--reading-size);
+}
+
+.public-site .font-sans {
+  font-family: var(--font-body), Arial, sans-serif;
+}
+
+@media (min-width: 40rem) {
+  .public-site {
+    --header-height: clamp(4.5rem, 6vw, 5rem);
+  }
+}
+
+.public-site :where(h1, h2, h3, h4, .founder-quote) {
+  font-family: var(--font-editorial), Georgia, serif;
+}
+
+.public-site :where(p, li) {
+  text-wrap: pretty;
+}
+
+.page-section {
+  padding-block: var(--section-space);
+}
+
+.section-heading {
+  font-size: clamp(1.95rem, 1.5rem + 1.6vw, 3rem);
+  font-weight: 530;
+  letter-spacing: -0.035em;
+  line-height: 1.09;
+}
+
+h1.section-heading {
+  font-size: clamp(2.3rem, 1.7rem + 2.6vw, 4.1rem);
+}
+
+.founder-quote {
+  font-size: clamp(1.3rem, 1.08rem + 0.7vw, 1.75rem);
+  line-height: 1.42;
+  letter-spacing: -0.015em;
+}
+
+/* Let the first 12px scroll away so the bar shrinks without moving the page. */
+.site-header {
+  top: -12px;
+  transition: box-shadow 200ms ease;
+}
+
+.header-row {
+  min-height: var(--header-height);
+  transition: transform 180ms ease;
+}
+
+.header-logo {
+  transform-origin: left center;
+  transition: transform 180ms ease;
+}
+
+@media (min-height: 24.01rem) {
+  .site-header[data-compact=true] {
+    box-shadow: 0 6px 24px rgb(6 61 48 / 8%);
+  }
+  .site-header[data-compact=true] .header-row {
+    transform: translateY(6px);
+  }
+  .site-header[data-compact=true] .header-logo {
+    transform: scale(.9);
+  }
+}
+
 .site-header nav [aria-current="page"]:not(.bg-orangeAction) {
   color: #a63b08;
   background: #fff3e5;
@@ -109,6 +184,7 @@ html:has(dialog[open]) {
 @media (max-height: 24rem) {
   .site-header {
     position: relative;
+    top: 0;
   }
   :root:has(.site-header) {
     scroll-padding-top: 1rem;
@@ -121,35 +197,59 @@ html:has(dialog[open]) {
   overflow: hidden;
   display: flex;
   align-items: flex-end;
-  min-height: clamp(35rem, 46vw, 40rem);
-  padding-top: 9rem;
+  min-height: clamp(25rem, min(76svh, 48vw + 18rem), 40rem);
+  padding-top: clamp(4rem, 12svh, 10rem);
   background: #241f19;
   color: white;
 }
 
 [data-hero-slide] {
-  min-height: clamp(40rem, 50vw, 42.5rem);
-}
-
-@media (max-width: 30rem) {
-  [data-hero-slide] {
-    min-height: 43rem;
-  }
+  min-height: clamp(26rem, 100svh - var(--header-height) - 1rem, 43rem);
 }
 
 .hero-layout img {
-  object-position: 50% 36%;
+  object-position: 50% 40%;
+}
+
+.hero-layout img, .photo-frame img {
+  filter: saturate(.95) contrast(1.02);
 }
 
 [data-hero-slide="Welcome to De Jadon Group"] img {
-  object-position: 40% 70%;
+  object-position: 40% 69%;
+}
+
+[data-hero-slide="Flexisave"] img {
+  object-position: 56% 45%;
 }
 
 .hero-copy {
   position: relative;
   width: 100%;
-  padding-inline: max(1.25rem, (100% - 76rem) / 2);
-  padding-bottom: clamp(2rem, 4vw, 3.5rem);
+  padding-inline: max(clamp(1rem, 5vw, 2rem), (100% - 76rem) / 2);
+  padding-bottom: clamp(1.5rem, 6svh, 3.5rem);
+}
+
+.hero-copy p:not(.hero-eyebrow) {
+  font-size: clamp(1rem, 0.945rem + 0.25vw, 1.16rem);
+  line-height: 1.6;
+}
+
+.hero-copy .site-button {
+  padding-inline: clamp(.875rem, 3vw, 1.375rem);
+}
+
+@media (max-width: 30rem) {
+  /* Move the sky above the crop to keep the building sign above the headline. */
+  [data-hero-slide="Welcome to De Jadon Group"] .hero-art {
+    top: clamp(-10.5rem, 60svh - 32rem, -2rem);
+  }
+  [data-hero-slide="Welcome to De Jadon Group"] img {
+    object-position: 39% 70%;
+  }
+  .hero-copy {
+    padding-bottom: min(2rem, 6svh);
+  }
 }
 
 /* Fade behind the copy, keeping the rest of the photograph clear. */
@@ -159,7 +259,7 @@ html:has(dialog[open]) {
   inset: -7rem 0 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent, rgb(5 12 16 / 66%) 7rem, rgb(5 12 16 / 75%));
+  background: linear-gradient(to bottom, transparent, rgb(4 16 17 / 68%) 7rem, rgb(4 16 17 / 76%));
 }
 
 @media (min-width: 48rem) {
@@ -168,7 +268,7 @@ html:has(dialog[open]) {
   }
 
   .hero-copy::before {
-    mask-image: linear-gradient(to right, black max(38rem, 54%), transparent 100%);
+    mask-image: linear-gradient(to right, black max(38rem, 56%), transparent 100%);
   }
 }
 
@@ -178,9 +278,44 @@ html:has(dialog[open]) {
 }
 
 .hero-copy .hero-title {
-  font-size: clamp(2.25rem, 5vw, 3.75rem);
-  line-height: 1.07;
-  letter-spacing: -0.035em;
+  font-size: clamp(2.3rem, 1.6rem + 2.85vw, 4.2rem);
+  line-height: 1.04;
+  font-weight: 480;
+  letter-spacing: -0.04em;
+}
+
+@media (max-height: 44rem) {
+  .hero-layout {
+    padding-top: 2rem;
+  }
+  .hero-copy {
+    padding-bottom: 1.5rem;
+  }
+  .hero-copy .hero-title {
+    font-size: clamp(2rem, 1.45rem + 2.5vw, 3.6rem);
+  }
+  .hero-copy p:not(.hero-eyebrow) {
+    line-height: 1.48;
+  }
+  .hero-copy > :last-child {
+    margin-top: 1rem;
+  }
+}
+
+@media (max-height: 28rem) and (orientation: landscape) {
+  .hero-layout {
+    min-height: calc(100svh - var(--header-height));
+    padding-top: 1.5rem;
+  }
+  .hero-copy .hero-eyebrow {
+    display: none;
+  }
+  .hero-copy {
+    padding-bottom: 1rem;
+  }
+  .hero-copy .hero-title {
+    font-size: 2rem;
+  }
 }
 
 .hero-copy .bg-orangeAction {
@@ -190,6 +325,57 @@ html:has(dialog[open]) {
 
 .hero-copy .bg-orangeAction:hover {
   background: #ffb568;
+}
+
+.business-card, .story-card {
+  box-shadow: 0 3px 14px rgb(6 61 48 / 5%);
+  transition: transform .24s ease, box-shadow .24s ease;
+}
+
+.photo-frame img {
+  transition: transform .45s ease;
+}
+
+.public-site :is(.site-button, button, nav a, footer a) {
+  transition: color .18s, background-color .18s, transform .18s, scale .18s;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .business-card:hover, .story-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgb(6 61 48 / 10%);
+  }
+  .business-card:hover img, a.photo-frame:hover img {
+    transform: scale(1.035);
+  }
+  .public-site .site-button:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes open-menu {
+  from { opacity: 0; transform: translateY(-5px); }
+}
+
+@keyframes enter-section {
+  from { opacity: .85; transform: translateY(.75rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .public-site :is(.site-button, button:enabled):active {
+    scale: .98;
+  }
+  :is(#mobile-navigation, #mobile-business-links, #desktop-business-links, .photo-viewer[open]) {
+    animation: open-menu 180ms ease-out;
+  }
+  @supports (animation-timeline: view()) {
+    .public-site main > section:not(:first-child) .page-section:not(:focus-within) {
+      animation: enter-section linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 25%;
+    }
+  }
 }
 
 @media (max-width: 1023px), (pointer: coarse) {

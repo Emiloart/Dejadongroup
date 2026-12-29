@@ -33,7 +33,7 @@ export default function ContactPage() {
         </PageHero>
       </PageSection>
       <PageSection tinted>
-        <div className="grid gap-14 lg:grid-cols-[1fr_1fr] lg:gap-24">
+        <div className="grid gap-10 md:grid-cols-2 lg:gap-24">
           <div>
             <SectionHeader title="How can we help?" />
             <p className="mt-5 max-w-md leading-7 text-stone-600">Choose an area to start an email inquiry with our team.</p>

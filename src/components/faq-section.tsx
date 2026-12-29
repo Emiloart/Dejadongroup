@@ -10,7 +10,7 @@ type FaqSectionProps = {
 export function FaqSection({ items, accent = "orange" }: FaqSectionProps) {
   return (
     <PageSection tinted>
-      <div id="faqs" className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+      <div id="faqs" className="grid gap-5 md:grid-cols-[0.8fr_1.2fr] md:gap-10 lg:gap-16">
         <SectionHeader title="Frequently asked questions" eyebrow="Good to know" accent={accent} />
         <div className="divide-y divide-ink/10 border-y border-ink/10">
           {items.map((faq) => (

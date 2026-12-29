@@ -26,6 +26,8 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
+    "@fontsource-variable/dm-sans": "6.0.1",
+    "@fontsource-variable/newsreader": "6.0.2",
     "cheerio": "1.2.0",
     "ipaddr.js": "2.5.0",
     "lucide-react": "^0.468.0",
