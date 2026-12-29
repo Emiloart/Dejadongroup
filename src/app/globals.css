@@ -99,9 +99,7 @@ html:has(dialog[open]) {
 
 .site-header nav [aria-current="page"]:not(.bg-orangeAction) {
   color: #a63b08;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.4em;
+  background: #fff3e5;
 }
 
 .site-header nav a.bg-orangeAction[aria-current="page"] {
@@ -118,45 +116,69 @@ html:has(dialog[open]) {
 }
 
 .hero-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  background: #063D30;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(35rem, 46vw, 40rem);
+  padding-top: 9rem;
+  background: #241f19;
   color: white;
 }
 
-.hero-photo {
-  position: relative;
-  isolation: isolate;
-  height: clamp(10rem, 52vw, 21rem);
+[data-hero-slide] {
+  min-height: clamp(40rem, 50vw, 42.5rem);
 }
 
-.hero-copy, .hero-controls {
-  padding-inline: 1.25rem;
+@media (max-width: 30rem) {
+  [data-hero-slide] {
+    min-height: 43rem;
+  }
+}
+
+.hero-layout img {
+  object-position: 50% 36%;
+}
+
+[data-hero-slide="Welcome to De Jadon Group"] img {
+  object-position: 40% 70%;
 }
 
 .hero-copy {
-  align-self: center;
-  padding-block: 2rem;
+  position: relative;
+  width: 100%;
+  padding-inline: max(1.25rem, (100% - 76rem) / 2);
+  padding-bottom: clamp(2rem, 4vw, 3.5rem);
+}
+
+/* Fade behind the copy, keeping the rest of the photograph clear. */
+.hero-copy::before {
+  content: "";
+  position: absolute;
+  inset: -7rem 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgb(5 12 16 / 66%) 7rem, rgb(5 12 16 / 75%));
+}
+
+@media (min-width: 48rem) {
+  .hero-copy {
+    padding-inline: max(2rem, (100% - 76rem) / 2);
+  }
+
+  .hero-copy::before {
+    mask-image: linear-gradient(to right, black max(38rem, 54%), transparent 100%);
+  }
 }
 
 .hero-copy .hero-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: #ffdbad;
+  color: #ffdfb8;
   line-height: 1.5;
 }
 
-.hero-copy .hero-eyebrow::before {
-  content: "";
-  width: 2rem;
-  height: 2px;
-  background: #ff962e;
-  flex: none;
-}
-
 .hero-copy .hero-title {
-  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
   line-height: 1.07;
   letter-spacing: -0.035em;
 }
@@ -168,53 +190,6 @@ html:has(dialog[open]) {
 
 .hero-copy .bg-orangeAction:hover {
   background: #ffb568;
-}
-
-[data-hero-slide] {
-  grid-template-rows: auto 1fr;
-}
-
-[data-hero-slide] .hero-copy {
-  padding-bottom: 6rem;
-}
-
-.hero-controls > div:last-child button {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid rgb(255 255 255 / 60%);
-  border-radius: 50%;
-}
-
-.hero-controls button:hover {
-  background: rgb(255 255 255 / 12%);
-}
-
-@media (min-width: 48rem) {
-  .hero-layout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    min-height: clamp(31rem, 42vw, 41rem);
-  }
-  [data-hero-slide] {
-    grid-template-rows: 1fr;
-  }
-  [data-hero-slide] .hero-copy {
-    padding-bottom: 7.5rem;
-  }
-  .hero-photo {
-    grid-column: 2;
-    grid-row: 1;
-    height: auto;
-  }
-  .hero-copy, .hero-controls {
-    grid-column: 1;
-    grid-row: 1;
-    padding-inline: max(2rem, (100vw - 76rem) / 2) clamp(2rem, 4vw, 5rem);
-  }
-  .hero-copy {
-    padding-block: clamp(3rem, 5vw, 5rem);
-  }
 }
 
 @media (max-width: 1023px), (pointer: coarse) {
@@ -231,12 +206,6 @@ html:has(dialog[open]) {
     outline: 2px solid Highlight;
     outline-offset: -3px;
     text-decoration: underline;
-  }
-  .hero-controls [aria-current="true"] span {
-    border-block: 3px solid Highlight;
-  }
-  .hero-controls [aria-label^="Show"]:not([aria-current]) span {
-    border-top: 2px solid ButtonText;
   }
 }
 

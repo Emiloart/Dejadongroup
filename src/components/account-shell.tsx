@@ -47,7 +47,7 @@ export function AccountShell({ role, page, navigation, sectionLabel, sections, s
                 </div>
               </nav>
             )}
-            <Link href="/" className="flex min-h-12 items-center px-4 text-sm font-semibold text-white hover:underline lg:px-0">Visit website ↗</Link>
+            <Link href="/" className="flex min-h-12 items-center px-4 text-sm font-semibold text-white hover:underline lg:px-0">Visit website</Link>
           </WorkspaceMenu>
         </aside>
         <div className="min-w-0">

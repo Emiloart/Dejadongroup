@@ -44,7 +44,7 @@ export function getMarketplaceCategoryName(slug: MarketplaceCategory) {
 }
 
 export function getProductInquiryHref(product: MarketplaceProduct) {
-  const subject = encodeURIComponent(`${product.name} enquiry — De Jadon Group`);
+  const subject = encodeURIComponent(`${product.name} enquiry for De Jadon Group`);
   const body = encodeURIComponent(`Hello De Jadon Group,\n\nI would like to ask about ${product.name}.\n\nQuantity needed: \nLocation: \nQuestions: `);
   return `mailto:dejadongroup@gmail.com?subject=${subject}&body=${body}`;
 }

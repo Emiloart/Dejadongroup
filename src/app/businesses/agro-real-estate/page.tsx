@@ -45,7 +45,7 @@ export default function AgroRealEstatePage() {
             <p>Our ideal customers have an interest in land ownership, agriculture and long-term investment opportunities. The customer journey moves from interest and choice to payment, documentation, participation and value.</p>
           </div>
         </div>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">{agroRealEstateServices.map((service) => <article key={service.name} className="border-t border-ink/10 pt-5"><h2 className="text-xl">{service.name}</h2>{service.description ? <p className="mt-3 text-sm leading-7 text-stone-600">{service.description}</p> : null}{service.audience ? <p className="mt-3 text-sm leading-7 text-stone-600">For {service.audience.charAt(0).toLowerCase() + service.audience.slice(1)}</p> : null}<div className="mt-4"><ButtonLink href="/contact" variant="outline">Enquire about this service</ButtonLink></div></article>)}</div>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">{agroRealEstateServices.map((service) => <article key={service.name} className="pt-5"><h2 className="text-xl">{service.name}</h2>{service.description ? <p className="mt-3 text-sm leading-7 text-stone-600">{service.description}</p> : null}{service.audience ? <p className="mt-3 text-sm leading-7 text-stone-600">For {service.audience.charAt(0).toLowerCase() + service.audience.slice(1)}</p> : null}<div className="mt-4"><ButtonLink href="/contact" variant="secondary">Enquire about this service</ButtonLink></div></article>)}</div>
       </PageSection>
       <PageSection tinted>
         <div className="mb-10">

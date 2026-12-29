@@ -1,6 +1,6 @@
 # De Jadon Group interface audit
 
-28 December 2026 · Local production build · Public site, marketplace, customer portals and staff workspaces
+28 December 2026, revised 29 December · Local production build · Public site, marketplace, customer portals and staff workspaces
 
 ## Findings and decisions
 
@@ -8,16 +8,17 @@ I prioritized barriers to reading, navigation and completing an action. The base
 
 | Priority | What a visitor or staff member experienced | Change |
 | --- | --- | --- |
-| High | White headings and body text crossed the bright building facade, sky and farm photos. Text shadows left parts of the copy unreadable. | The homepage, business and partner heroes now put the copy on a solid evergreen background beside the original photograph. On phones the image sits above the copy. |
+| High | White headings and body text crossed the bright building facade, sky and farm photos. Text shadows left parts of the copy unreadable. | The revised homepage, business and partner sections use full-width photographs with the text lower in the frame. A soft gradient darkens the area behind the copy as it wraps. |
 | High | Orange links, white button text, secondary labels and newsletter consent text had insufficient contrast. Some field boundaries were hard to see. | Darkened the action and label colours, strengthened inputs and placeholders, and added a two-colour keyboard focus ring. Hero buttons use dark text on bright orange. |
 | High | The partner section list extended off the phone screen. The client navigation occupied much of the first screen. Long staff menus were difficult to navigate. | Added labelled, expandable mobile menus with wrapping destinations, current location, Escape handling and focus return. Desktop sidebars retain the role and service checks. |
 | High | Switching support tickets could carry a reply or staff note into another conversation. Long forms could leave validation or save results offscreen. | Kept drafts by ticket, moved focus to the selected conversation, and brought feedback into view. Switching client records warns about unsaved edits. The staff confirmation form requires an explicit choice to change a password. |
 | High | Concurrent page loads intermittently produced React hydration errors on product and staff pages. | Added React Suspense boundaries to the public, account and staff layouts. Authentication and permission checks stay on the server. |
 | Medium | The initial phone login view showed introductory copy above both credential fields. The mobile header hid account access inside the menu. | Added a visible Login link, compact role choices, a stronger selected state and directly labelled forms. At 390 × 850 the two sign-in fields and submit button are visible together. |
 | Medium | The first marketplace product name fell below the screen when a product had no image. Opening a gallery photo left the gallery. | Reduced placeholder height, kept the unavailable-photo message, and enlarged filter targets. The gallery now includes a photo viewer with previous, next, Escape, keyboard arrows and a full-image link. |
-| Medium | Keyboard users had weak navigation cues. The homepage automatically advanced without a visible pause button. | Improved skip links, page titles, heading levels, active navigation and focus handling. Added slideshow pause and resume, respected reduced motion, and distinguished horizontal swipes from vertical scrolling. |
+| Medium | Keyboard users had weak navigation cues. The homepage needed pause behaviour during interaction. | Improved skip links, page titles, heading levels, active navigation and focus handling. The homepage pauses on hover, keyboard focus or touch and resumes on release. Swipes and arrow keys change slides. Reduced motion turns autoplay off. |
 | Medium | Small staff labels, support filters and long client options were hard to review at phone widths. | Enlarged metadata text, wrapped filters, shortened dropdown identifiers and retained full identifiers in the selected records and cash review. Support times use Lagos time. |
-| Medium | At 320 pixels the slideshow could clip the next button without producing a page scrollbar. The support queue could lose keyboard access when refreshing. | Made the slide controls shrink to fit, checked the position of each button, and made scrollable ticket lists and message history focusable. Queue refresh text stays readable while loading. |
+| Medium | The support queue could lose keyboard access when refreshing. | Made scrollable ticket lists and message history focusable. Queue refresh text stays readable while loading. |
+| Design review | The split hero and repeated arrows, rules and control buttons distracted from the photos and actions. | Restored full-width photography, removed slideshow controls, simplified links and button styles, removed em dashes and used the brand's deep green in the footer. Kept functional navigation and keyboard focus indicators. |
 
 ## Readability measurements
 
@@ -27,12 +28,24 @@ The table uses computed colour pairs for normal text. The target was at least 4.
 | --- | ---: | ---: |
 | Orange action and white | 3.35 to 1 | 5.57 to 1 |
 | Secondary text on warm background | 4.42 to 1 | 5.45 to 1 |
-| White hero heading | Variable | 12.22 to 1 |
+| White hero heading | Variable | Varies with photograph and crop |
 | Primary hero button | 3.35 to 1 | 7.51 to 1 |
 
 The baseline scan covered 56 route and account states at 390 and 1440 CSS pixels. Axe reported 286 contrast instances, eight heading-order instances and one duplicate landmark across 54 states. These are counts of rendered elements, including shared elements repeated across pages and widths. Manual screenshot review also identified the photograph contrast problem.
 
-## Verification
+## Photography and navigation review on 29 December
+
+The revised opening slide places the heading below the building sign and omits the small label above the heading. The three business slides retain their labels. A narrow screen uses a taller crop of the same landscape photograph. The footer uses forest green (`#063D30`) with a white logo and light links.
+
+The production build passed. In Chromium the image filled its container in all 30 sampled views. These covered four homepage slides at 320, 390, 768, 1024 and 1440 pixels, plus the partner feature, three business pages and the partner page at 390 and 1440 pixels.
+
+To check text over photographs, the browser recorded each heading and paragraph's line rectangles, then hid the text to sample the background beneath it. The lowest estimated contrast across the sampled rectangles was 5.11 to 1. The opening slide measured 6.52 to 1 at 390 pixels and 6.29 to 1 at 1440 pixels. These are samples from this build. New photography, different line wraps and other crops need their own review.
+
+The public, client and staff workflows passed again. A separate real-time browser check confirmed that holding a touch or hovering paused the slideshow, moving the pointer away resumed it, keyboard focus paused it, and a vertical gesture did not change slides. Horizontal swipes and the left and right arrow keys still work.
+
+The repeat audit covered the same 65 states and 650 layout combinations as on 28 December. The 130 automated scans reported zero violations. The layout checks flagged no overflow or clipping, and all sampled internal destinations matched. The local viewer loaded 72 comparisons across 18 views, two screen sizes and two earlier versions.
+
+## Verification on 28 December
 
 | Check | Result |
 | --- | --- |

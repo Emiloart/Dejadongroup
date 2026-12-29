@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import { PageSection } from "@/components/page-section";
 import { ProductCard } from "@/components/product-card";
 import { SectionHeader } from "@/components/section-header";
@@ -34,19 +34,19 @@ export default async function MarketplacePage({ searchParams: searchParamsPromis
 
   return (
     <SiteLayout>
-      <section className="border-b border-ink/10 bg-warm">
+      <section className="bg-warm">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-5 py-6 sm:px-6 sm:py-12 lg:flex-row lg:items-end lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-agriculture">Products from De Jadon Group</p>
             <h1 className="mt-3 text-4xl font-medium tracking-tight text-ink sm:text-5xl">Marketplace</h1>
             <p className="mt-4 max-w-xl leading-7 text-stone-600">Browse fish, food packages and other farm products. Contact our team to confirm prices and availability.</p>
           </div>
-          <Link href="/businesses/agriculture" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-agriculture hover:text-orangeAction lg:self-auto">About our agriculture business <ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+          <Link href="/businesses/agriculture" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-agriculture hover:text-orangeAction lg:self-auto">About our agriculture business</Link>
         </div>
       </section>
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-5 pb-14 pt-5 sm:px-6 sm:pb-16 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-5">
           <nav aria-label="Product categories" className="flex flex-wrap gap-2">
             {filters.map((filter) => {
               const selected = category === filter.category;
@@ -62,7 +62,7 @@ export default async function MarketplacePage({ searchParams: searchParamsPromis
           <Package aria-hidden="true" className="mx-auto h-8 w-8 text-agriculture" strokeWidth={1.5} />
           <h2 className="mt-5 text-2xl font-semibold text-ink">{category ? "No products in this category yet" : "Products are being added"}</h2>
           <p className="mx-auto mt-3 max-w-md leading-7 text-stone-600">{category ? "Browse the full catalogue or contact our team about what you need." : "Please check back soon, or contact our team to ask about available products."}</p>
-          <Link href={category ? "/marketplace" : "/contact"} className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-orangeAction">{category ? "View all products" : "Contact our team"} <ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+          <Link href={category ? "/marketplace" : "/contact"} className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-orangeAction">{category ? "View all products" : "Contact our team"}</Link>
         </div>}
         </div>
       </section>
@@ -75,7 +75,7 @@ export default async function MarketplacePage({ searchParams: searchParamsPromis
               ["02", "Send an enquiry", "Tell us the quantity you need and your location."],
               ["03", "Confirm with our team", "We will confirm current availability, pricing and next steps."]
             ].map(([number, title, description]) => (
-              <li key={number} className="border-t border-ink/10 pt-5">
+              <li key={number} className="pt-5">
                 <span className="text-sm font-semibold text-orangeAction">{number}</span>
                 <h3 className="mt-3 text-lg font-semibold text-ink">{title}</h3>
                 <p className="mt-2 text-sm leading-7 text-stone-600">{description}</p>

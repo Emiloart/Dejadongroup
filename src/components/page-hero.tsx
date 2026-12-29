@@ -19,9 +19,7 @@ export function PageHero({ title, eyebrow, canvasLabel, image, accent = "orange"
   if (image) {
     return (
       <section className="hero-layout">
-        <div className="hero-photo">
-          <HeroBackground image={image} sizes="(min-width: 768px) 50vw, 100vw" priority />
-        </div>
+        <HeroBackground image={image} priority />
         <div className="hero-copy">
           <SectionHeader title={title} eyebrow={eyebrow} accent={accent} as="h1" inverse>
             {children}

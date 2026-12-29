@@ -22,8 +22,8 @@ export function SocialLinks({ className = "", light = false }: SocialLinksProps)
             rel="noreferrer"
             aria-label={link.label}
             title={link.handle ? `${link.label}: ${link.handle}` : link.label}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-card border transition ${
-              light ? "border-white/15 text-stone-200 hover:border-orange-200 hover:text-orange-200" : "border-orangeAction/20 text-orangeAction hover:bg-orange-50"
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-card transition ${
+              light ? "text-white hover:bg-white/10 hover:text-orange-200" : "text-orangeAction hover:bg-orange-50"
             }`}
           >
             <SocialIcon platform={link.platform} className="h-5 w-5" />

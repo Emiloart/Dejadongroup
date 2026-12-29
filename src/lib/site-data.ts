@@ -111,7 +111,6 @@ export const partnerProgramSections = [
 
 export const homeHeroSlides: HeroSlide[] = [
   {
-    eyebrow: "Agriculture, land & savings",
     title: "Welcome to De Jadon Group",
     description: "A Nigerian investment and wealth-creation company focused on creating practical opportunities for individuals, families, businesses and organizations to build and preserve wealth.",
     slotLabel: "De Jadon Group Intro Slot",
@@ -298,7 +297,7 @@ export const companyContact = {
   telephoneHref: "tel:+2348070458759",
   email: "dejadongroup@gmail.com",
   office: "Shop C15 Ebube Dike Shopping Mall, Umuodu Road, Good Will Junction, Nodu, Okpuno, Awka, Anambra State.",
-  workingHours: "8:30am – 5:00pm"
+  workingHours: "8:30am to 5:00pm"
 };
 export const companyMapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(companyContact.office)}`;
 // Search the supplied mall and road; the unit number does not have a verified map pin.

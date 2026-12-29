@@ -26,7 +26,7 @@ export function GalleryGrid({ images, emptyTitle = "Photography is being added" 
 
   if (images.length === 0) {
     return (
-      <div className="border-y border-ink/10 py-14 text-center sm:py-20">
+      <div className="py-14 text-center sm:py-20">
         <ImageIcon aria-hidden="true" className="mx-auto h-7 w-7 text-orangeAction" strokeWidth={1.5} />
         <h2 className="mt-5 text-2xl font-semibold text-ink">{emptyTitle}</h2>
         <p className="mx-auto mt-3 max-w-md leading-7 text-stone-600">Visit again soon to see photographs from De Jadon Group&apos;s work and projects.</p>
@@ -51,7 +51,7 @@ export function GalleryGrid({ images, emptyTitle = "Photography is being added" 
               {image.asset ? <ResponsiveHeroImage asset={image.asset} alt={image.alt} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" /> : <Image src={image.src} alt={image.alt} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />}
               <span className="absolute bottom-3 right-3 rounded-full bg-ink/80 p-3 text-white group-hover:bg-forest"><Expand aria-hidden="true" size={18} /></span>
             </a>
-            <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-4">
+            <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-2 pb-1">
               <span className="font-medium text-ink">{image.alt}</span>
               <span className="text-xs text-stone-500">{categoryLabels[image.category]}</span>
             </figcaption>

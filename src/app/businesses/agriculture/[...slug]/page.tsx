@@ -31,7 +31,7 @@ export async function generateMetadata({ params: paramsPromise }: AgricultureSec
   const path = `/businesses/agriculture/${params.slug.join("/")}`;
   const match = getSectionByPath(path);
   if (!match || match.business.slug !== "agriculture") notFound();
-  return publicPageMetadata(path, `${match.section.name} — Agriculture`, `Explore ${match.section.name.toLowerCase()} as part of De Jadon Group’s agriculture business.`);
+  return publicPageMetadata(path, `${match.section.name}, Agriculture`, `Explore ${match.section.name.toLowerCase()} as part of De Jadon Group’s agriculture business.`);
 }
 
 export function generateStaticParams() {
@@ -65,7 +65,7 @@ export default async function AgricultureSectionPage({ params: paramsPromise }: 
     <SiteLayout>
       <PageSection>
         <div className={detailPhoto ? "grid items-center gap-8 lg:grid-cols-2 lg:gap-16" : undefined}>
-        <PageHero title={match.section.name} eyebrow="Agriculture" accent="green" actions={<ButtonLink href="/businesses/agriculture" variant="outline">Back to agriculture</ButtonLink>}>
+        <PageHero title={match.section.name} eyebrow="Agriculture" accent="green" actions={<ButtonLink href="/businesses/agriculture" variant="secondary">Back to agriculture</ButtonLink>}>
           <p>{intro}</p>
         </PageHero>
         {detailPhoto ? <ContentPhoto name={detailPhoto} className={`mx-auto w-full ${detailPhoto === "catfish" ? "max-w-[280px]" : "max-w-lg"}`} sizes={detailPhoto === "catfish" ? "280px" : "(min-width: 1024px) 512px, 100vw"} /> : null}
@@ -77,7 +77,7 @@ export default async function AgricultureSectionPage({ params: paramsPromise }: 
             <SectionHeader title="Crops" accent="green" />
             <div className="grid gap-8 sm:grid-cols-2">
               {cropDescriptions.map((crop) => (
-                <article key={crop.name} className="border-t border-ink/10 pt-5">
+                <article key={crop.name} className="pt-5">
                   {crop.photo ? <ContentPhoto name={crop.photo} className="mb-5" sizes="(min-width: 640px) 360px, 100vw" /> : null}
                   <h2 className="text-xl text-ink">{crop.name}</h2>
                   <p className="mt-3 text-sm leading-7 text-stone-600">{crop.description}</p>
@@ -97,20 +97,20 @@ export default async function AgricultureSectionPage({ params: paramsPromise }: 
         <PageSection tinted>
           <SectionHeader title="Available products" accent="green" />
           <ul className="mt-8 grid gap-x-10 sm:grid-cols-3">
-            {agricultureProducts.map((product) => <li key={product} className="border-t border-ink/10 py-5 text-lg text-ink">{product}</li>)}
+            {agricultureProducts.map((product) => <li key={product} className="py-5 text-lg text-ink">{product}</li>)}
           </ul>
-          <ButtonLink href="/marketplace" variant="outline">Browse marketplace</ButtonLink>
+          <ButtonLink href="/marketplace" variant="secondary">Browse marketplace</ButtonLink>
         </PageSection>
       ) : null}
       {category === "gallery" ? (
         <PageSection tinted>
           <GalleryGrid images={getGalleryImages("agriculture")} emptyTitle="Agriculture photography is being added" />
-          <div className="mt-8"><ButtonLink href="/gallery" variant="outline">View the full gallery</ButtonLink></div>
+          <div className="mt-8"><ButtonLink href="/gallery" variant="secondary">View the full gallery</ButtonLink></div>
         </PageSection>
       ) : null}
       {category === "gallery" || detail ? (
         <PageSection tinted>
-          <div className="flex flex-wrap items-center justify-between gap-6 border-t border-ink/10 pt-8">
+          <div className="flex flex-wrap items-center justify-between gap-6 pt-8">
             <p className="max-w-xl text-stone-600">For more information about {match.section.name.toLowerCase()}, contact our team.</p>
             <ButtonLink href="/contact">Contact us</ButtonLink>
           </div>

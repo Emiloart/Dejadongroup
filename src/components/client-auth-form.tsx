@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, CircleCheck, KeyRound } from "lucide-react";
+import { CircleCheck, KeyRound } from "lucide-react";
 import { authButtonClass, authInputClass as inputClass, AuthModeTabs, AuthPasswordField } from "@/components/auth-form-ui";
 
 export function ClientAuthForm({ nextPath, onSuccess }: { nextPath?: string; onSuccess?: () => void }) {
@@ -43,7 +43,7 @@ export function ClientAuthForm({ nextPath, onSuccess }: { nextPath?: string; onS
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Please try again."); }
     finally { setBusy(false); }
   }
-  if (existing && !another) return <div className="mt-7 rounded-xl border border-agriculture/15 bg-agriculture/5 p-5"><CircleCheck aria-hidden="true" className="mb-4 h-7 w-7 text-agriculture" /><h2 className="text-2xl">Welcome back, {existing}</h2><p className="mt-3 text-sm leading-7 text-stone-600">Your client account is signed in and ready.</p><button type="button" onClick={continueToDashboard} className={`${authButtonClass} mt-5`}>Continue to client dashboard<ArrowRight aria-hidden="true" className="h-4 w-4" /></button><button type="button" onClick={() => setAnother(true)} className="mx-auto mt-3 block min-h-11 text-sm font-semibold text-stone-600 hover:text-orange-700">Use another client account</button></div>;
+  if (existing && !another) return <div className="mt-7 rounded-xl border border-agriculture/15 bg-agriculture/5 p-5"><CircleCheck aria-hidden="true" className="mb-4 h-7 w-7 text-agriculture" /><h2 className="text-2xl">Welcome back, {existing}</h2><p className="mt-3 text-sm leading-7 text-stone-600">Your client account is signed in and ready.</p><button type="button" onClick={continueToDashboard} className={`${authButtonClass} mt-5`}>Continue to client dashboard</button><button type="button" onClick={() => setAnother(true)} className="mx-auto mt-3 block min-h-11 text-sm font-semibold text-stone-600 hover:text-orange-700">Use another client account</button></div>;
   return <div className="mt-4 sm:mt-6">
     <AuthModeTabs value={mode} options={[{ value: "signin", label: "Sign in" }, { value: "activate", label: "Activate account" }]} onChange={(value) => { setMode(value as "signin" | "activate"); setError(""); setPassword(""); setConfirm(""); }} />
     <form onSubmit={submit} className="mt-4 space-y-5">
@@ -55,7 +55,7 @@ export function ClientAuthForm({ nextPath, onSuccess }: { nextPath?: string; onS
       <AuthPasswordField label="Password" required minLength={mode === "activate" ? 10 : undefined} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "activate" ? "new-password" : "current-password"} placeholder={mode === "activate" ? "At least 10 characters" : "Your password"} />
       {mode === "activate" ? <AuthPasswordField label="Confirm password" required minLength={10} maxLength={128} value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" /> : null}
       {error ? <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">{error}</p> : null}
-      <button type="submit" disabled={busy} className={authButtonClass}>{busy ? "Please wait…" : mode === "activate" ? "Activate account" : "Sign in"}{!busy ? <ArrowRight aria-hidden="true" className="h-4 w-4" /> : null}</button>
+      <button type="submit" disabled={busy} className={authButtonClass}>{busy ? "Please wait…" : mode === "activate" ? "Activate account" : "Sign in"}</button>
       <p className="border-t border-ink/10 pt-5 text-center text-xs leading-6 text-stone-600">Need a token or help accessing your account? <a href="/contact" className="inline-flex min-h-11 items-center font-semibold text-orange-700 underline">Contact De Jadon Group.</a></p>
     </form>
   </div>;

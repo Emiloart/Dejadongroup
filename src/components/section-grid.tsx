@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import type { BusinessSection } from "@/types/site";
 
 type SectionGridProps = {
@@ -16,12 +15,9 @@ export function SectionGrid({ sections, accent = "orange" }: SectionGridProps) {
         <Link
           key={section.href}
           href={section.href}
-          className={`border-t border-stone-200 py-6 text-base font-medium text-ink transition-colors ${linkTone}`}
+          className={`py-3 text-base font-semibold text-forest hover:underline transition-colors ${linkTone}`}
         >
-          <span className="flex items-center justify-between gap-4">
-            <span>{section.name}</span>
-            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-          </span>
+          {section.name}
           {section.sections?.length ? (
             <span className="mt-3 block text-sm font-normal leading-6 text-stone-500">
               {section.sections.map((child) => child.name).join(" · ")}

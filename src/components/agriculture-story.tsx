@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { ContentPhoto } from "@/components/content-photo";
 
 const priorities = [
@@ -37,14 +36,14 @@ export function AgricultureStory() {
         <figcaption className="mt-3 text-xs leading-5 text-stone-500">An illustration of the connections between crops, livestock and food production.</figcaption>
       </figure>
     </div>
-    <div className="mt-10 grid gap-7 border-t border-ink/10 pt-8 sm:mt-12 md:grid-cols-3 md:gap-8">
+    <div className="mt-10 grid gap-7 pt-8 sm:mt-12 md:grid-cols-3 md:gap-8">
       {priorities.map((priority) => <section key={priority.title} className="flex min-w-0 flex-col">
         <h3 className="text-xl font-medium leading-snug text-ink">{priority.title}</h3>
         <p className="mb-3 mt-3 text-sm leading-7 text-stone-600">{priority.body}</p>
-        <Link href={priority.href} className="mt-auto inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-agriculture hover:text-orange-700">{priority.link}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link>
+        <Link href={priority.href} className="mt-auto inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-agriculture hover:text-orange-700">{priority.link}</Link>
       </section>)}
     </div>
-    <details className="mt-6 border-t border-ink/10 pt-4 text-xs leading-6 text-stone-500">
+    <details className="mt-6 pt-4 text-xs leading-6 text-stone-500">
       <summary className="min-h-11 cursor-pointer content-center font-semibold text-stone-600">Further reading</summary>
       <ul className="mt-2 space-y-2">
         <li><a href="https://www.fao.org/cfs/policy-products/voluntary-guidelines-and-policy-recommendations/sustainable-agricultural-development-for-food-security-and-nutrition--what-roles-for-livestock" target="_blank" rel="noreferrer" className="underline decoration-stone-300 underline-offset-4 hover:text-agriculture">FAO: agriculture, food security and livelihoods</a></li>

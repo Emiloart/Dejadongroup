@@ -35,7 +35,7 @@ export type Business = {
 
 export type HeroSlide = {
   description?: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   slotLabel: string;
   canvasLabel: string;

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { AgricultureStory } from "@/components/agriculture-story";
 import { ContentPhoto } from "@/components/content-photo";
 import type { ContentPhotoName } from "@/lib/content-media";
@@ -58,16 +57,16 @@ export default function AgriculturePage() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 lg:grid-cols-4">
           {agriculture.sections.filter((section) => section.href !== agriculture.href).map((section) => <Link key={section.href} href={section.href} className="group min-w-0 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-agriculture">
             <ContentPhoto name={sectionPhotos[section.href]} aspectRatio={4 / 3} imageClassName="transition-transform duration-300 motion-safe:group-hover:scale-[1.03]" sizes="(min-width: 1280px) 285px, (min-width: 1024px) 23vw, 45vw" />
-            <span className="mt-4 flex min-h-11 items-center justify-between gap-2 text-sm font-semibold text-ink group-hover:text-agriculture sm:text-base">{section.name}<ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" /></span>
+            <span className="mt-4 flex min-h-11 items-center text-sm font-semibold text-ink group-hover:text-agriculture sm:text-base">{section.name}</span>
           </Link>)}
         </div>
       </PageSection>
       <PageSection tinted>
-        <div className="grid gap-10 border-t border-ink/10 pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div className="grid gap-10 pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div>
             <SectionHeader title="From our farms" eyebrow="Products" accent="green" />
             <div className="mt-6">
-              <ButtonLink href="/marketplace" variant="outline">Browse marketplace</ButtonLink>
+              <ButtonLink href="/marketplace" variant="secondary">Browse marketplace</ButtonLink>
             </div>
           </div>
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">

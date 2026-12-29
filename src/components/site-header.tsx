@@ -65,7 +65,7 @@ export function SiteHeader() {
   }, [businessesOpen, menuOpen]);
 
   return (
-    <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-ink/10 bg-white/95 backdrop-blur">
+    <header ref={headerRef} className="site-header sticky top-0 z-40 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" aria-label="De Jadon Group, home" onClick={() => setMenuOpen(false)} className="block shrink-0 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orangeAction">
           <BrandLogo className="h-10 w-auto sm:h-12" />
@@ -82,7 +82,7 @@ export function SiteHeader() {
                     type="button"
                     aria-expanded={businessesOpen}
                     aria-controls={businessesOpen ? "desktop-business-links" : undefined}
-                    className={`flex items-center gap-1.5 rounded-card min-h-11 px-2.5 py-3 text-sm font-semibold transition-colors xl:px-3 hover:text-orangeAction ${active ? "text-orangeAction underline decoration-2 underline-offset-8" : "text-stone-700"}`}
+                    className={`flex items-center gap-1.5 rounded-card min-h-11 px-2.5 py-3 text-sm font-semibold transition-colors xl:px-3 hover:text-orangeAction ${active ? "bg-orange-50 text-orangeAction" : "text-stone-700"}`}
                     onClick={() => setBusinessesOpen((open) => !open)}
                     onKeyDown={(event) => {
                       if (event.key === "ArrowDown") {
@@ -98,7 +98,6 @@ export function SiteHeader() {
                   {businessesOpen ? (
                     <div id="desktop-business-links" className="absolute left-0 top-full mt-2 max-h-[calc(100dvh-6rem)] w-64 overflow-y-auto rounded-card border border-ink/10 bg-white p-2 shadow-lg shadow-ink/10">
                       <Link aria-current={pathname === "/businesses" ? "page" : undefined} ref={firstBusinessLinkRef} href="/businesses" onClick={() => setBusinessesOpen(false)} className="block min-h-11 rounded-card px-3 py-3 text-sm font-semibold text-ink hover:bg-orange-50 hover:text-orangeAction">All Businesses</Link>
-                      <div className="my-1 border-t border-ink/10" />
                       {businesses.map((business) => (
                         <Link key={business.href} href={business.href} aria-current={isActivePath(pathname, business.href) ? "page" : undefined} onClick={() => setBusinessesOpen(false)} className="block min-h-11 rounded-card px-3 py-3 text-sm font-medium text-stone-600 hover:bg-orange-50 hover:text-orangeAction">
                           {business.name}
@@ -154,7 +153,7 @@ export function SiteHeader() {
                     <Link href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined} className={`block rounded-card px-3 py-3 text-sm font-semibold ${active ? "text-orangeAction" : "text-stone-700 hover:text-orangeAction"}`}>{item.label}</Link>
                   )}
                   {item.label === "Businesses" && mobileBusinessesOpen ? (
-                    <div id="mobile-business-links" className="ml-3 grid border-l border-orangeAction/25 pl-3">
+                    <div id="mobile-business-links" className="ml-3 grid pl-3">
                       {businesses.map((business) => (
                         <Link key={business.href} href={business.href} onClick={() => setMenuOpen(false)} aria-current={isActivePath(pathname, business.href) ? "page" : undefined} className="min-h-11 rounded-card px-3 py-3 text-sm font-medium text-stone-600 hover:text-orangeAction">{business.name}</Link>
                       ))}

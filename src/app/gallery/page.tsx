@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { GalleryGrid } from "@/components/gallery-grid";
 import { PageSection } from "@/components/page-section";
 import { SiteLayout } from "@/components/site-layout";
@@ -28,7 +27,7 @@ export default async function GalleryPage({ searchParams: searchParamsPromise }:
 
   return (
     <SiteLayout>
-      <section className="border-b border-ink/10 bg-warm">
+      <section className="bg-warm">
         <div className="mx-auto max-w-7xl px-5 py-10 sm:px-6 sm:py-12 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-agriculture">Gallery · Inside De Jadon Group</p>
           <h1 className="mt-3 text-4xl font-medium tracking-tight text-ink sm:text-5xl">Our work in pictures</h1>
@@ -37,7 +36,7 @@ export default async function GalleryPage({ searchParams: searchParamsPromise }:
       </section>
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-5 pb-14 pt-7 sm:px-6 sm:pb-16 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
           <nav aria-label="Gallery categories" className="flex flex-wrap gap-2">
             {filters.map((filter) => {
               const selected = category === filter.category;
@@ -51,14 +50,14 @@ export default async function GalleryPage({ searchParams: searchParamsPromise }:
       </section>
       <PageSection>
         <div className="grid gap-8 sm:grid-cols-2 sm:gap-12">
-          <Link href="/businesses" className="group border-t border-ink/10 pt-6">
+          <Link href="/businesses" className="group pt-6">
             <span className="text-xs font-semibold uppercase tracking-[0.13em] text-agriculture">Our businesses</span>
-            <span className="mt-3 flex items-center justify-between gap-3 text-2xl font-semibold text-ink group-hover:text-orangeAction">Discover the work behind the pictures <ArrowUpRight aria-hidden="true" className="h-5 w-5 shrink-0" /></span>
+            <span className="mt-3 block text-2xl font-semibold text-ink group-hover:text-orangeAction">Discover the work behind the pictures</span>
             <span className="mt-3 block leading-7 text-stone-600">Learn about our agriculture operations and agro-real estate services.</span>
           </Link>
-          <Link href="/marketplace" className="group border-t border-ink/10 pt-6">
+          <Link href="/marketplace" className="group pt-6">
             <span className="text-xs font-semibold uppercase tracking-[0.13em] text-agriculture">Marketplace</span>
-            <span className="mt-3 flex items-center justify-between gap-3 text-2xl font-semibold text-ink group-hover:text-orangeAction">Looking for products? <ArrowUpRight aria-hidden="true" className="h-5 w-5 shrink-0" /></span>
+            <span className="mt-3 block text-2xl font-semibold text-ink group-hover:text-orangeAction">Looking for products?</span>
             <span className="mt-3 block leading-7 text-stone-600">Browse products, prices and availability, then enquire directly with our team.</span>
           </Link>
         </div>

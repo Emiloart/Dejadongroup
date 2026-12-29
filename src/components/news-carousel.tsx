@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Newspaper } from "lucide-react";
+import { ArrowLeft, ArrowRight, Newspaper } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { NewsArticle } from "@/lib/content-types";
 
@@ -73,14 +73,14 @@ export function NewsCarousel({ articles }: { articles: NewsArticle[] }) {
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-agriculture">{article.kind === "blog" ? "Blog" : "News"} <span aria-hidden="true" className="px-1 text-stone-300">/</span> <span className="break-words font-normal normal-case tracking-normal text-stone-500">{article.siteName}</span></p>
                   <h3 className="mt-3 line-clamp-2 text-xl leading-snug text-ink group-hover:text-orangeAction">{article.title}</h3>
                   <p className="mt-3 line-clamp-3 text-sm leading-6 text-stone-600">{article.excerpt}</p>
-                  <span className="mt-auto flex items-center gap-2 pt-5 text-sm font-semibold text-orangeAction">Read article <ArrowUpRight aria-hidden="true" className="h-4 w-4" /><span className="sr-only"> (opens in a new tab)</span></span>
+                  <span className="mt-auto block pt-5 text-sm font-semibold text-orangeAction">Read article<span className="sr-only"> (opens in a new tab)</span></span>
                 </div>
               </a>
             </article>
           </li>)}
         </ul>
         {position.previous || position.next ? <div className="mt-4 flex gap-1" aria-label="Choose an article">{articles.map((article, index) => <button key={article.id} type="button" aria-label={`Show ${article.title}`} aria-current={position.index === index ? "true" : undefined} aria-controls={id} onClick={() => show(index)} className="flex h-10 w-9 items-center justify-center rounded-card"><span aria-hidden="true" className={`h-1.5 rounded-full ${position.index === index ? "w-6 bg-agriculture" : "w-1.5 bg-ink/20"}`} /></button>)}</div> : null}
-      </> : <div className="flex items-start gap-4 rounded-card border border-dashed border-ink/15 bg-warm/50 p-6 sm:p-8"><Newspaper aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-agriculture" strokeWidth={1.5} /><div><h3 className="text-xl">More stories are on the way.</h3><p className="mt-2 text-sm leading-7 text-stone-600">Check back for our latest articles, or join the newsletter below to stay in touch.</p></div></div>}
+      </> : <div className="flex items-start gap-4 rounded-card bg-warm p-6 sm:p-8"><Newspaper aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-agriculture" strokeWidth={1.5} /><div><h3 className="text-xl">More stories are on the way.</h3><p className="mt-2 text-sm leading-7 text-stone-600">Check back for our latest articles, or join the newsletter below to stay in touch.</p></div></div>}
     </div>
   </section>;
 }

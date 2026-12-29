@@ -17,7 +17,7 @@ Responsive variants reduce smaller-screen payloads further. Small originals are 
 
 Social URLs live in `socialLinks` in `src/lib/site-data.ts`. Instagram and TikTok tracking parameters were removed; Facebook retains the exact supplied share link. Footer and Contact links use platform silhouettes from [Simple Icons (CC0)](https://github.com/simple-icons/simple-icons), including the actual WhatsApp and TikTok logos. The general company telephone is retained; `+234 902 270 0780` is a separate WhatsApp marketplace/sales support contact, also linked on marketplace and product pages.
 
-Hero text uses inline `.hero-text-backdrop` spans with restrained layered dark text shadows. The effect follows the letter shapes, leaving the image visible between words and lines. The earlier rectangular line backgrounds, backdrop-filter blur, padding and heading line-height override were removed after visual review. The existing heading spacing is preserved, and no full-image gradient is applied. The homepage, business heroes and Grow with us section share this treatment. Image-and-copy carousel transitions and pause behavior are unchanged.
+The homepage, business pages and partner sections use the original photographs across the full hero. A transparent gradient follows the text area as it wraps. The homepage rotates every 7.5 seconds once each photo is ready. Hover, keyboard focus and holding a touch pause rotation. Visitors can swipe or use the left and right arrow keys. Reduced motion disables automatic rotation. The photographs have no overlaid slideshow controls.
 
 ## Agriculture education and editorial artwork
 

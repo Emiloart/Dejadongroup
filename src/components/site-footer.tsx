@@ -3,20 +3,20 @@ import { BrandLogo } from "@/components/brand-logo";
 import { businesses } from "@/lib/site-data";
 import { SocialLinks } from "@/components/social-links";
 
-const footerLinkClass = "inline-flex min-h-11 items-center text-sm leading-6 text-stone-300 transition-colors hover:text-orange-200";
+const footerLinkClass = "inline-flex min-h-11 items-center text-sm leading-6 text-white/85 transition-colors hover:text-orange-200";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 bg-ink text-white">
+    <footer className="bg-forest text-white">
       <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-        <div className="grid items-start gap-5 border-b border-white/10 py-8 sm:grid-cols-[auto_1fr] sm:gap-12 lg:py-10">
+        <div className="grid items-start gap-5 pt-10 sm:grid-cols-[auto_1fr] sm:gap-12 lg:pt-14">
           <div>
             <Link href="/" aria-label="De Jadon Group, home" className="inline-block rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               <BrandLogo light className="h-12 w-auto" />
             </Link>
             <SocialLinks light className="mt-4" />
           </div>
-          <p className="max-w-md text-sm leading-7 text-stone-300 sm:justify-self-end">Creating opportunities in agriculture, productive land and structured savings.</p>
+          <p className="max-w-md text-sm leading-7 text-white/85 sm:justify-self-end">Creating opportunities in agriculture, productive land and structured savings.</p>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 py-8 sm:grid-cols-3 lg:gap-x-20 lg:py-10">
           <nav aria-label="Footer company">
@@ -43,7 +43,7 @@ export function SiteFooter() {
             </ul>
           </nav>
         </div>
-        <div className="border-t border-white/10 py-5 text-xs leading-6 text-stone-400">
+        <div className="pb-7 text-xs leading-6 text-white/75">
           © {new Date().getFullYear()} De Jadon Group. All rights reserved.
         </div>
       </div>

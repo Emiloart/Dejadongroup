@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { ProductMedia } from "@/components/product-media";
 import { getMarketplaceImage } from "@/lib/media-library";
 import { formatProductPrice, getMarketplaceCategoryName, type MarketplaceProduct } from "@/lib/marketplace-data";
@@ -20,12 +19,12 @@ export function ProductCard({ product }: { product: MarketplaceProduct }) {
           <h2 className="mt-3 text-xl font-semibold text-ink group-hover:text-orangeAction">{product.name}</h2>
           <p className="mt-2 line-clamp-2 text-sm leading-6 text-stone-600">{product.summary}</p>
         </div>
-        <div className="mx-1 mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pb-1 pt-4">
+        <div className="mx-1 mt-auto flex flex-wrap items-center justify-between gap-3 pb-1">
           <p className="text-base font-semibold text-ink">
             {formatProductPrice(product)}
             {typeof product.price === "number" && product.unit ? <span className="ml-1 text-xs font-normal text-stone-500">/ {product.unit}</span> : null}
           </p>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-orangeAction">Details <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" /></span>
+          <span className="text-xs font-semibold text-orangeAction">Details</span>
         </div>
       </Link>
     </article>

@@ -13,7 +13,7 @@ export async function saveAdminClient(admin: AdminPrincipal, input: Record<strin
   if (before && !can(admin, "agro.properties.manage") && ["propertyName", "propertyLocation", "propertyReference"].some((key) => input[key] !== before[key as keyof typeof before])) throw new AdminError("Property management permission is required.", 403);
   if (before && !can(admin, "agro.investments.manage") && ["investmentName", "investmentDetails", "investmentProgress", "actualDateLabel", "actualDate", "processes"].some((key) => JSON.stringify(input[key]) !== JSON.stringify(before[key as keyof typeof before]))) throw new AdminError("Investment management permission is required.", 403);
   const balance = input.balance === "" || input.balance === undefined || input.balance === null ? null : Number(input.balance);
-  if (balance !== (before?.balance ?? null)) throw new AdminError("Use Finance → Manual balance adjustment to record a balance with its reason and reference.");
+  if (balance !== (before?.balance ?? null)) throw new AdminError("In Finance, use Manual balance adjustment to record a balance with its reason and reference.");
   const withdrawals = input.withdrawals ?? [];
   if (!Array.isArray(withdrawals)) throw new AdminError("Check the withdrawal records.");
   if (!can(admin, "agro.withdrawals.review") && JSON.stringify(withdrawals) !== JSON.stringify(before?.withdrawals || [])) throw new AdminError("Withdrawal review permission is required.", 403);

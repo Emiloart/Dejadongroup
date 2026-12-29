@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import type { DashboardFeature } from "@/lib/dashboard-data";
 
 type DashboardCardProps = {
@@ -16,7 +15,7 @@ export function DashboardCard({ card, id }: DashboardCardProps) {
       </div>
       {card.href && card.action ? (
         <Link href={card.href} className="mt-3 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-card text-sm font-semibold text-orange-700 hover:text-orange-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 sm:mt-1">
-          {card.action} <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+          {card.action}
         </Link>
       ) : (
         <span className="mt-3 inline-block shrink-0 text-xs font-medium text-stone-600 sm:mt-2">Awaiting connection</span>
