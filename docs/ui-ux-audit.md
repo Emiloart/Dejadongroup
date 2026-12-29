@@ -33,6 +33,13 @@ The table uses computed colour pairs for normal text. The target was at least 4.
 
 The baseline scan covered 56 route and account states at 390 and 1440 CSS pixels. Axe reported 286 contrast instances, eight heading-order instances and one duplicate landmark across 54 states. These are counts of rendered elements, including shared elements repeated across pages and widths. Manual screenshot review also identified the photograph contrast problem.
 
+## Menu, division and enquiry interactions on 29 December
+
+- The header menu and its business submenu expand from the last tap or click. Using the keyboard anchors the motion to the center of the focused button.
+- A sliding orange highlight follows the selected business or enquiry topic, including between rows on phones. The choices use native radio controls for keyboard navigation. The initial directory shows all businesses.
+- Visitors can submit a message from the contact page or a product listing. A busy button prevents repeat submission. Confirmation follows email provider acceptance. A failed attempt keeps the draft and reuses the same request key for unchanged retries. The direct email option remains available.
+- With reduced motion enabled the same controls update immediately and the sending state uses text. The browser workflow uses an isolated email provider and synthetic visitor details.
+
 ## Responsive design and logo review on 29 December
 
 The public site now uses locally hosted Newsreader headings and DM Sans body text. Heading sizes, line lengths, image crops and section spacing adapt to the available screen space. The shared logo uses the outlines already in the artwork, with individually positioned letters in “JADON”. This keeps the spacing consistent when a browser lacks the original typeface. The local comparison in `.data/ui-audit/logo-spacing.png` shows both versions at three sizes.

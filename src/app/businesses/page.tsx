@@ -1,11 +1,10 @@
 import { publicPageMetadata } from "@/lib/seo";
-import { BusinessCard } from "@/components/business-card";
+import { BusinessDirectory } from "@/components/business-directory";
 import { ButtonLink } from "@/components/button-link";
 import { PageHero } from "@/components/page-hero";
 import { PageSection } from "@/components/page-section";
 import { SectionHeader } from "@/components/section-header";
 import { SiteLayout } from "@/components/site-layout";
-import { businesses } from "@/lib/site-data";
 
 export const metadata = publicPageMetadata("/businesses", "Our businesses", "Explore De Jadon Group’s businesses in agriculture, agro-real estate and structured savings with Flexisave.");
 
@@ -19,11 +18,7 @@ export default function BusinessesPage() {
       </PageSection>
       <PageSection tinted>
         <SectionHeader title="Find your area of interest" />
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {businesses.map((business) => (
-            <BusinessCard key={business.slug} business={business} showSections />
-          ))}
-        </div>
+        <BusinessDirectory />
       </PageSection>
       <PageSection>
         <div className="grid gap-8 sm:grid-cols-2 sm:gap-12">

@@ -46,6 +46,10 @@ Keep `SITE_URL` and `APP_BASE_URL` configurable. Await the owner's signal before
 
 The staff console is an internal operational surface at `/admin`. It must not appear in public navigation, footer links, customer login choices, partner login choices or public registration flows. The route remains internet-reachable and therefore requires server-side authentication, authorization, rate limiting, session protection and audit; an absent link is not an access control.
 
+## Website enquiries
+
+The contact form and product enquiries use the existing `RESEND_API_KEY` and verified `RESEND_FROM` sender. The server sends plain text to `companyContact.email` and sets the visitor's address as the reply address. The button confirms when Resend accepts the message. Direct email remains available if the service is unavailable. Run `npm run test:ui` with the local test provider to check sending, failure and retry without emailing the team.
+
 ## Financial and product boundaries
 
 Partner email verification uses Resend. NGN partner registration, upgrades and immediate ₦100 verification-fee refund requests use Paystack. Configure credentials, webhook and reconciliation scheduler as described in the runbook. Missing provider configuration fails closed.

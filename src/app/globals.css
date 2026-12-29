@@ -359,7 +359,17 @@ body button[aria-pressed], .public-site button[aria-pressed] {
 }
 
 @keyframes open-menu {
+  from { opacity: 0; transform: scale(.78); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes show-viewer {
   from { opacity: 0; transform: translateY(-5px); }
+}
+
+@keyframes sending {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
 }
 
 @keyframes enter-section {
@@ -368,11 +378,25 @@ body button[aria-pressed], .public-site button[aria-pressed] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .enquiry-submit[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    width: 35%;
+    border-radius: 2px;
+    background: #ffb461;
+    animation: sending 1.2s ease-in-out infinite;
+  }
   .public-site :is(.site-button, button:enabled):active {
     scale: .98;
   }
-  :is(#mobile-navigation, #mobile-business-links, #desktop-business-links, .photo-viewer[open]) {
-    animation: open-menu 180ms ease-out;
+  .site-header [data-anchored] {
+    animation: open-menu 220ms cubic-bezier(.2,.85,.25,1);
+  }
+  .photo-viewer[open] {
+    animation: show-viewer 180ms ease-out;
   }
   @supports (animation-timeline: view()) {
     .public-site main > section:not(:first-child) .page-section:not(:focus-within) {
