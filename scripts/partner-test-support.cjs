@@ -3,7 +3,7 @@ const { spawn } = require("node:child_process"); const { randomBytes, createHmac
 const { mkdtemp, rm } = require("node:fs/promises"); const { createServer } = require("node:http");
 const os = require("node:os"); const path = require("node:path");
 
-async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "" } = {}) {
+async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "", onEnquiry } = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "dejadon-partner-http-"));
   const inbox = new Map(); const transactions = new Map(); const refunds = new Map(); let nextId = 1; let refundPosts = 0;
   const gatewaySecret = `sk_test_${randomBytes(24).toString("hex")}`; const reconcileSecret = randomBytes(32).toString("hex");
@@ -14,7 +14,12 @@ async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "" 
       let raw = ""; for await (const chunk of request) raw += chunk;
       const body = raw ? JSON.parse(raw) : null; const url = new URL(request.url, "http://127.0.0.1");
       const send = (data) => { response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ status: true, data })); };
-      if (url.pathname === "/resend/emails") { inbox.set(body.to[0], body.text.match(/\b\d{6}\b/)[0]); return send({ id: "test-email" }); }
+      if (url.pathname === "/resend/emails") {
+        if (body.reply_to) await onEnquiry?.(body, request.headers["idempotency-key"]);
+        else inbox.set(body.to[0], body.text.match(/\b\d{6}\b/)[0]);
+        response.setHeader("Content-Type", "application/json");
+        return response.end(JSON.stringify({ id: "test-email" }));
+      }
       assert.equal(request.headers.authorization, `Bearer ${gatewaySecret}`);
       if (url.pathname === "/paystack/transaction/initialize") {
         transactions.set(body.reference, { channels: body.channels, id: nextId++, reference: body.reference, amount: body.amount, currency: body.currency, customer: { email: body.email }, paid_at: new Date().toISOString(), status: "pending", domain: "test" });

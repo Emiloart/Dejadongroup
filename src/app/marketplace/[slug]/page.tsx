@@ -5,10 +5,11 @@ import { ButtonLink } from "@/components/button-link";
 import { PageSection } from "@/components/page-section";
 import { ProductCard } from "@/components/product-card";
 import { ProductMedia } from "@/components/product-media";
+import { EnquiryForm } from "@/components/enquiry-form";
 import { SectionHeader } from "@/components/section-header";
 import { SiteLayout } from "@/components/site-layout";
 import { getMarketplaceImage } from "@/lib/media-library";
-import { formatProductPrice, getMarketplaceCategoryName, getProductInquiryHref } from "@/lib/marketplace-data";
+import { formatProductPrice, getMarketplaceCategoryName } from "@/lib/marketplace-data";
 import { getPublishedProduct, getPublishedProducts } from "@/lib/marketplace-store";
 import { publicPageMetadata } from "@/lib/seo";
 import { salesWhatsapp } from "@/lib/site-data";
@@ -62,7 +63,15 @@ export default async function ProductPage({ params: paramsPromise }: ProductPage
               <p className="mt-3 whitespace-pre-line break-words leading-7 text-stone-600">{product.description}</p>
             </div> : null}
             <div className="mt-7 flex flex-wrap gap-3">
-              <ButtonLink href={getProductInquiryHref(product)}>{availability === "out-of-stock" ? "Ask about restocking" : "Enquire about this product"}</ButtonLink>
+              <details className="group min-w-0 open:basis-full">
+                <summary className="inline-flex min-h-12 cursor-pointer list-none items-center rounded-xl bg-orangeAction px-5 py-3 text-sm font-semibold text-white hover:bg-orange-800 group-open:bg-forest [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">{availability === "out-of-stock" ? "Ask about restocking" : "Enquire about this product"}</span>
+                  <span className="hidden group-open:inline">Close enquiry</span>
+                </summary>
+                <div className="mt-5">
+                  <EnquiryForm product={{ name: product.name, slug: product.slug }} />
+                </div>
+              </details>
               <ButtonLink href={`${salesWhatsapp.href}?text=${encodeURIComponent(`Hello De Jadon Group, I would like to enquire about ${product.name}.`)}`} variant="secondary" target="_blank" rel="noreferrer"><SocialIcon platform="whatsapp" className="h-5 w-5" />WhatsApp sales support</ButtonLink>
               <ButtonLink href="/contact" variant="secondary">Contact our team</ButtonLink>
             </div>

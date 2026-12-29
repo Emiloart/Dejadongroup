@@ -14,7 +14,7 @@ export function ButtonLink({ href, children, variant = "solid", className = "", 
     variant === "solid"
       ? "bg-orangeAction text-white hover:bg-orange-800"
       : variant === "inverse"
-      ? "bg-white text-forest hover:bg-orange-100"
+      ? "border border-white bg-transparent text-white hover:bg-white/10"
       : "bg-forest/10 text-forest hover:bg-forest hover:text-white";
 
   return (

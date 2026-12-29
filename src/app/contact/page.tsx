@@ -1,7 +1,7 @@
 import { publicPageMetadata } from "@/lib/seo";
 import { companyContact, salesWhatsapp, socialLinks } from "@/lib/site-data";
 import { SocialIcon } from "@/components/social-icon";
-import Link from "next/link";
+import { EnquiryForm } from "@/components/enquiry-form";
 import { ButtonLink } from "@/components/button-link";
 import { FaqSection } from "@/components/faq-section";
 import { OfficeMapPreview } from "@/components/office-map-preview";
@@ -10,8 +10,7 @@ import { PageSection } from "@/components/page-section";
 import { SectionHeader } from "@/components/section-header";
 import { SiteLayout } from "@/components/site-layout";
 
-const inquiryOptions = ["Agriculture", "Agro-Real Estate", "Flexisave", "Partner Program"];
-const emailAddress = "dejadongroup@gmail.com";
+const emailAddress = companyContact.email;
 
 export const metadata = publicPageMetadata("/contact", "Contact us", "Contact De Jadon Group for business enquiries. Find our phone number, email, office address and working hours.");
 
@@ -24,7 +23,7 @@ export default function ContactPage() {
           eyebrow="Contact De Jadon Group"
           actions={
             <>
-              <ButtonLink href={`mailto:${emailAddress}`}>Send an email</ButtonLink>
+              <ButtonLink href="#enquiry">Write to us</ButtonLink>
               <ButtonLink href="tel:+2348070458759" variant="secondary">Call us</ButtonLink>
             </>
           }
@@ -34,20 +33,10 @@ export default function ContactPage() {
       </PageSection>
       <PageSection tinted>
         <div className="grid gap-10 md:grid-cols-2 lg:gap-24">
-          <div>
+          <div id="enquiry">
             <SectionHeader title="How can we help?" />
-            <p className="mt-5 max-w-md leading-7 text-stone-600">Choose an area to start an email inquiry with our team.</p>
-            <div className="mt-8 space-y-1">
-              {inquiryOptions.map((option) => (
-                <Link
-                  key={option}
-                  href={`mailto:${emailAddress}?subject=${encodeURIComponent(`${option} inquiry`)}`}
-                  className="flex min-h-12 items-center py-3 text-lg font-medium text-agriculture hover:text-orangeAction hover:underline"
-                >
-                  {option}
-                </Link>
-              ))}
-            </div>
+            <p className="mb-5 mt-4 leading-7 text-stone-600">Choose a topic and send us a message. We’ll reply by email.</p>
+            <EnquiryForm />
           </div>
           <div>
             <SectionHeader title="Contact details" />
@@ -82,7 +71,7 @@ export default function ContactPage() {
         </div>
       </PageSection>
       <FaqSection items={[
-        { question: "How can I contact De Jadon Group?", answer: `Call 08070458759 or email ${emailAddress}. You can also use the enquiry links above to start an email about a particular business.` },
+        { question: "How can I contact De Jadon Group?", answer: `Send a message using the form above, call 08070458759 or email ${emailAddress}.` },
         { question: "Where is your office?", answer: companyContact.office },
         { question: "What are your working hours?", answer: companyContact.workingHours },
         { question: "What can I enquire about?", answer: "Our team handles enquiries about Agriculture, Agro-Real Estate, Flexisave, the Partner Programme and general company information." }

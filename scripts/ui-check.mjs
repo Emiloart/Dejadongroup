@@ -7,7 +7,18 @@ import support from "./partner-test-support.cjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.MOBILE_PLAYWRIGHT || "playwright");
 const axeSource = await readFile(require.resolve("axe-core/axe.min.js"), "utf8");
-const harness = await support.startPartnerHarness();
+const enquiries = [];
+let releaseFirstEnquiry;
+const firstEnquiry = new Promise((resolve) => { releaseFirstEnquiry = resolve; });
+const harness = await support.startPartnerHarness({
+  async onEnquiry(mail, key) {
+    enquiries.push({ mail, key });
+    if (enquiries.length === 1) {
+      await firstEnquiry;
+      throw new Error("Simulated email provider failure");
+    }
+  }
+});
 const { origin } = harness;
 let browser;
 const errors = [];
@@ -96,6 +107,26 @@ async function checkGalleryZoom(page, viewer) {
   }
 }
 
+async function checkHeroButtons(page, hero) {
+  const login = page.getByRole("banner").getByRole("link", { name: "Login", exact: true });
+  const primary = hero.getByRole("link", { name: "Explore Businesses", exact: true });
+  const contact = hero.getByRole("link", { name: "Contact", exact: true });
+  for (const [link, height, padding] of [[login, 36, "14px"], [primary, 40, "18px"], [contact, 40, "18px"]]) {
+    const metrics = await link.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      const hit = (y) => document.elementFromPoint(rect.left + rect.width / 2, y)?.closest("a") === el;
+      return [rect.height, style.paddingLeft, style.paddingRight, style.fontSize, style.fontWeight, style.borderRadius,
+        hit(rect.top + rect.height / 2 - 21), hit(rect.top + rect.height / 2 + 21)];
+    });
+    assert.deepEqual(metrics, [height, padding, padding, "14px", "600", "8px", true, true]);
+  }
+  assert.deepEqual(await contact.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return [style.backgroundColor, style.borderTopWidth, style.borderTopColor];
+  }), ["rgba(0, 0, 0, 0)", "1px", "rgb(255, 255, 255)"]);
+}
+
 async function checkHeroAndNavigation() {
   const page = await openPage();
   await page.clock.install();
@@ -110,6 +141,7 @@ async function checkHeroAndNavigation() {
   const welcome = page.getByRole("heading", { level: 1, name: "Welcome to De Jadon Group" });
   const agriculture = page.getByRole("heading", { level: 1, name: "Agriculture" });
   await welcome.waitFor();
+  await checkHeroButtons(page, hero);
   assert.equal(await hero.locator("button").count(), 0);
   assert.equal(await page.locator("footer").evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(6, 61, 48)");
   await page.setViewportSize({ width: 320, height: 740 });
@@ -156,6 +188,7 @@ async function checkHeroAndNavigation() {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('header[data-compact="false"]').waitFor();
+  await checkHeroButtons(page, hero);
   assert.deepEqual(await activeImage.boundingBox(), await hero.boundingBox());
   const businesses = button(page, "Businesses");
   await businesses.press("ArrowDown");
@@ -166,11 +199,85 @@ async function checkHeroAndNavigation() {
   await page.context().close();
 }
 
+async function checkInteractions(page) {
+  await visit(page, "/businesses");
+  await button(page, "Open navigation").tap({ position: { x: 12, y: 15 } });
+  const menu = page.locator("#mobile-navigation");
+  await menu.waitFor();
+  const trigger = await button(page, "Close navigation").boundingBox();
+  const anchor = await menu.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((animation) => animation.finished));
+    const [x, y] = getComputedStyle(el).transformOrigin.split(" ").map(parseFloat);
+    const rect = el.getBoundingClientRect();
+    return [rect.left + x, rect.top + y];
+  });
+  assert.ok(Math.abs(anchor[0] - trigger.x - 12) < 2 && Math.abs(anchor[1] - trigger.y - 15) < 2);
+  await page.keyboard.press("Escape");
+
+  const divisions = page.getByRole("group", { name: "Business division" });
+  await divisions.locator("label").filter({ hasText: "Agriculture" }).tap();
+  await page.locator(".business-card").getByRole("link", { name: "Crop Farming", exact: true }).waitFor();
+  assert.equal(await page.locator(".business-card").count(), 1);
+  await divisions.getByRole("radio", { name: "Agriculture" }).press("ArrowRight");
+  await page.locator(".business-card").getByRole("link", { name: "Investment Plans", exact: true }).waitFor();
+  await scan(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await divisions.locator("label").filter({ hasText: "All businesses" }).tap();
+  await page.waitForFunction(() => document.querySelectorAll(".business-card").length === 3);
+  assert.equal(await divisions.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+
+  await visit(page, "/contact");
+  const form = page.getByRole("form", { name: "Contact our team" });
+  await form.locator("label").filter({ hasText: "Flexisave" }).tap();
+  await fillEnquiry(form);
+  await button(form, "Send message").tap();
+  try {
+    const busy = button(form, "Sending…");
+    await busy.waitFor();
+    assert.equal(await busy.isDisabled(), true);
+    assert.equal(await busy.getAttribute("aria-busy"), "true");
+  } finally {
+    releaseFirstEnquiry();
+  }
+  await form.getByRole("alert").waitFor();
+  assert.equal(await form.getByLabel("Message").inputValue(), "Please share more information.");
+  await button(form, "Try again").tap();
+  await button(form, "Message sent").waitFor();
+  assert.equal(enquiries.length, 2);
+  assert.equal(enquiries[0].key, enquiries[1].key);
+  assert.match(enquiries[1].mail.subject, /Flexisave/);
+  assert.equal(enquiries[1].mail.reply_to, "visitor@example.test");
+  assert.deepEqual(enquiries[1].mail.to, ["dejadongroup@gmail.com"]);
+  await scan(page);
+  await button(form, "Send another").tap();
+  assert.equal(await form.getByLabel("Message").inputValue(), "");
+  assert.equal(await form.getByRole("radio", { name: "General" }).isChecked(), true);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+}
+
+async function checkEnquiryValidation() {
+  const draft = { name: "Visitor", email: "visitor@example.test", message: "Question", topic: "general", requestId: crypto.randomUUID() };
+  const submit = (fields, headers) => harness.request("/api/enquiries", { method: "POST", body: { ...draft, ...fields }, headers });
+  assert.equal((await submit({}, { Origin: "https://other.example.test" })).status, 403);
+  assert.equal((await submit({ message: " " })).status, 400);
+  assert.equal((await submit({ email: "invalid" })).status, 400);
+  assert.equal((await submit({ topic: "unknown" })).status, 400);
+  assert.equal((await submit({ product: "missing-product" })).status, 404);
+  assert.equal(enquiries.length, 0);
+}
+
+async function fillEnquiry(form) {
+  await form.getByLabel("Your name").fill("Test Visitor");
+  await form.getByLabel("Email address").fill("visitor@example.test");
+  await form.getByLabel("Message").fill("Please share more information.");
+}
+
 async function publicSite() {
   // Keep simulated slideshow time separate from navigation, touch and form timing.
   await checkHeroAndNavigation();
   const page = await openPage();
   await page.setViewportSize({ width: 360, height: 740 });
+  await checkInteractions(page);
   await visit(page, "/");
   await page.getByRole("link", { name: "Agriculture frequently asked questions", exact: true }).tap();
   await page.waitForURL("**/businesses/agriculture#faqs");
@@ -205,6 +312,13 @@ async function publicSite() {
   assert.equal(new URL(page.url()).searchParams.get("category"), "fish");
   await page.getByRole("link", { name: /Fish Heads/ }).tap();
   await page.getByRole("link", { name: "Back to marketplace" }).waitFor();
+  await page.getByText("Enquire about this product", { exact: true }).tap();
+  const enquiry = page.getByRole("form", { name: "Enquire about Fish Heads" });
+  await fillEnquiry(enquiry);
+  await button(enquiry, "Send enquiry").tap();
+  await button(enquiry, "Enquiry sent").waitFor();
+  assert.equal(enquiries.length, 3);
+  assert.match(enquiries[2].mail.subject, /Fish Heads/);
   await scan(page);
   await visit(page, "/login");
   await button(page, "Client").tap();
@@ -343,14 +457,16 @@ async function staffWorkspace() {
 
 try {
   browser = await chromium.launch({ executablePath: chromium.executablePath() });
+  await checkEnquiryValidation();
   await publicSite();
-  console.log("Public navigation, carousel, FAQ, photo viewer, filters, forms and newsletter passed.");
+  console.log("Menus, business selector, enquiries, carousel, FAQ, photo viewer, filters, forms and newsletter passed.");
   await clientPortal();
   console.log("Client activation, dashboard, role dialog, services and support passed.");
   await staffWorkspace();
   console.log("Staff sign-in, password confirmation, support reply, search and draft photo upload passed.");
   assert.deepEqual(errors, []);
 } finally {
+  releaseFirstEnquiry();
   await browser?.close();
   await harness.close();
 }
