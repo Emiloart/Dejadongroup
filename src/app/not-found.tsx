@@ -15,7 +15,7 @@ export default function NotFound() {
           </SectionHeader>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/">Back to home</ButtonLink>
-            <ButtonLink href="/businesses" variant="outline">Explore businesses</ButtonLink>
+            <ButtonLink href="/businesses" variant="secondary">Explore businesses</ButtonLink>
           </div>
         </div>
       </PageSection>

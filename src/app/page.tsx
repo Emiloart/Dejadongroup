@@ -33,25 +33,23 @@ export default async function HomePage() {
           <SectionHeader title={about?.title || "About De Jadon Group"} eyebrow="Who we are" />
           <div>
             <p className="max-w-2xl text-lg leading-8 text-stone-600">{about?.body || "De Jadon Group brings together agriculture, real estate and Flexisave to help individuals, families and businesses build and preserve wealth."}</p>
-            <div className="mt-5"><ButtonLink href="/about" variant="outline">Get to know us</ButtonLink></div>
+            <div className="mt-5"><ButtonLink href="/about" variant="secondary">Get to know us</ButtonLink></div>
           </div>
         </div>
       </PageSection>
       <PageSection>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <SectionHeader title="Our businesses" eyebrow="What we do" />
-          <ButtonLink href="/businesses" variant="outline">Explore all businesses</ButtonLink>
+          <ButtonLink href="/businesses" variant="secondary">Explore all businesses</ButtonLink>
         </div>
         <BusinessCarousel businesses={businesses} />
       </PageSection>
       <section aria-labelledby="partner-promo-heading" className="hero-layout">
-        <div className="hero-photo">
-          <HeroBackground image={heroMedia.partner} sizes="(min-width: 768px) 50vw, 100vw" />
-        </div>
+        <HeroBackground image={heroMedia.partner} />
         <div className="hero-copy">
           <p className="hero-eyebrow text-xs font-semibold uppercase tracking-[0.16em]">Partner Programme</p>
           <h2 id="partner-promo-heading" className="mt-4 text-3xl font-medium leading-[1.12] tracking-tight sm:text-4xl">Grow with us.</h2>
-          <p className="mt-5 text-base leading-8 text-white/90 sm:text-lg">The Partner Programme allows individuals to introduce De Jadon Group to prospective customers and earn a 10% commission when a referred prospect becomes a paying client.</p>
+          <p className="mt-5 max-w-xl text-base leading-8 sm:text-lg">The Partner Programme allows individuals to introduce De Jadon Group to prospective customers and earn a 10% commission when a referred prospect becomes a paying client.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href="/partner-program">Explore the programme</ButtonLink>
             <ButtonLink href="/login?role=partner" variant="inverse">Partner login</ButtonLink>
@@ -68,8 +66,8 @@ export default async function HomePage() {
             <h3 className="text-2xl text-ink">Ifeanyi Luke Ananwude</h3>
             <p className="mt-2 text-sm text-stone-500">Managing Director and founder of De Jadon Group.</p>
             <p className="mt-5 leading-7 text-stone-600">He is passionate about creating sustainable value through Agro Real Estate, Agriculture and business innovation, guided by integrity, excellence and a customer-first approach.</p>
-            <blockquote className="mt-6 border-l-2 border-orangeAction pl-5 text-base leading-8 text-stone-700">“{founderMessage}”</blockquote>
-            <div className="mt-4"><ButtonLink href="/about" variant="outline">Meet De Jadon Group</ButtonLink></div>
+            <blockquote className="mt-6 text-base leading-8 text-stone-700">“{founderMessage}”</blockquote>
+            <div className="mt-4"><ButtonLink href="/about" variant="secondary">Meet De Jadon Group</ButtonLink></div>
           </div>
         </div>
       </PageSection>

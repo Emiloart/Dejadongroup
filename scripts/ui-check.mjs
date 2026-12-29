@@ -55,27 +55,36 @@ async function checkKeyboardRegion(page, name) {
 
 async function publicSite() {
   const page = await openPage();
+  await page.clock.install();
   await visit(page, "/");
   assert.equal(await page.locator("a[href^='/admin']").count(), 0);
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => document.activeElement.getAttribute("href")), "#main-content");
   await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(() => document.activeElement.id), "main-content");
-  await button(page, "Play slideshow").or(button(page, "Pause slideshow")).waitFor();
-  if (await button(page, "Pause slideshow").isVisible()) await button(page, "Pause slideshow").tap();
-  await button(page, "Play slideshow").waitFor();
-  await page.setViewportSize({ width: 320, height: 740 });
-  for (const control of ["Previous slide", "Next slide", "Play slideshow"]) {
-    const bounds = await button(page, control).boundingBox();
-    assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 320, control + " must fit at 320px");
-  }
-  await button(page, "Next slide").tap();
-  await page.getByRole("heading", { level: 1, name: "Agriculture" }).waitFor();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await button(page, "Play slideshow").waitFor({ state: "detached" });
   const hero = page.getByRole("region", { name: "Discover De Jadon Group" });
+  const activeImage = hero.locator('[data-active="true"] img');
+  const welcome = page.getByRole("heading", { level: 1, name: "Welcome to De Jadon Group" });
+  const agriculture = page.getByRole("heading", { level: 1, name: "Agriculture" });
+  await welcome.waitFor();
+  assert.equal(await hero.locator("button").count(), 0);
+  assert.equal(await page.locator("footer").evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(6, 61, 48)");
+  await page.setViewportSize({ width: 320, height: 740 });
+  assert.deepEqual(await activeImage.boundingBox(), await hero.boundingBox());
+  await hero.hover();
+  await hero.locator('[aria-live="polite"]').waitFor({ state: "attached" });
+  await page.clock.fastForward(8500);
+  assert.ok(await welcome.isVisible(), "Hover should pause automatic rotation");
+  await page.mouse.move(1, 1);
+  await hero.locator('[aria-live="off"]').waitFor({ state: "attached" });
+  await page.clock.fastForward(8000);
+  await agriculture.waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await hero.locator('[aria-live="polite"]').waitFor({ state: "attached" });
+  await page.clock.fastForward(9000);
+  assert.ok(await agriculture.isVisible(), "Reduced motion should disable automatic rotation");
   await hero.press("ArrowLeft");
-  await page.getByRole("heading", { level: 1, name: "Welcome to De Jadon Group" }).waitFor();
+  await welcome.waitFor();
   await scan(page);
   await button(page, "Open navigation").tap();
   await button(page, "Show business pages").tap();
@@ -83,6 +92,7 @@ async function publicSite() {
   await page.keyboard.press("Escape");
   assert.equal(await button(page, "Open navigation").evaluate((el) => el === document.activeElement), true);
   await page.setViewportSize({ width: 1280, height: 800 });
+  assert.deepEqual(await activeImage.boundingBox(), await hero.boundingBox());
   const businesses = button(page, "Businesses");
   await businesses.press("ArrowDown");
   await page.waitForFunction(() => document.activeElement.textContent === "All Businesses");

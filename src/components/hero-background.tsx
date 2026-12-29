@@ -12,10 +12,11 @@ type HeroBackgroundProps = {
   sizes?: string;
 };
 
-export function HeroBackground({ image, priority = false, ...imageProps }: HeroBackgroundProps) {
+// Portrait screens still need a landscape source tall enough to cover the hero.
+export function HeroBackground({ image, priority = false, sizes = "(max-width: 1023px) 1024px, 100vw", ...imageProps }: HeroBackgroundProps) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-      <ResponsiveHeroImage asset={image} priority={priority} className="object-cover" {...imageProps} />
+      <ResponsiveHeroImage asset={image} priority={priority} sizes={sizes} className="object-cover" {...imageProps} />
     </div>
   );
 }

@@ -48,7 +48,7 @@ export default function AboutPage() {
           actions={
             <>
               <ButtonLink href="/businesses">Explore our businesses</ButtonLink>
-              <ButtonLink href="/contact" variant="outline">Contact</ButtonLink>
+              <ButtonLink href="/contact" variant="secondary">Contact</ButtonLink>
             </>
           }
         >
@@ -66,7 +66,7 @@ export default function AboutPage() {
         </div>
         <div className="grid gap-x-12 gap-y-10 lg:grid-cols-3">
           {aboutSections.slice(1).map((section) => (
-            <article key={section.title} className="border-t border-ink/10 pt-6">
+            <article key={section.title} className="pt-6">
               <h2 className="text-2xl font-medium text-ink">{section.title}</h2>
               <p className="mt-4 leading-7 text-stone-700">{section.body}</p>
             </article>
@@ -78,9 +78,9 @@ export default function AboutPage() {
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <SectionHeader title="Our areas of work" />
           <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
-            <div className="border-t border-ink/10 pt-5"><h3 className="text-xl text-ink">Agriculture</h3><p className="mt-3 text-sm leading-7 text-stone-600">Managed agricultural opportunities and food production, with a focus on palm plantation development.</p></div>
-            <div className="border-t border-ink/10 pt-5"><h3 className="text-xl text-ink">Real estate</h3><p className="mt-3 text-sm leading-7 text-stone-600">Agricultural land and other property opportunities for individuals and organizations.</p></div>
-            <div className="border-t border-ink/10 pt-5"><h3 className="text-xl text-ink">Flexisave</h3><p className="mt-3 text-sm leading-7 text-stone-600">A structured savings solution designed to support disciplined financial planning and personal goals.</p></div>
+            <div className="pt-5"><h3 className="text-xl text-ink">Agriculture</h3><p className="mt-3 text-sm leading-7 text-stone-600">Managed agricultural opportunities and food production, with a focus on palm plantation development.</p></div>
+            <div className="pt-5"><h3 className="text-xl text-ink">Real estate</h3><p className="mt-3 text-sm leading-7 text-stone-600">Agricultural land and other property opportunities for individuals and organizations.</p></div>
+            <div className="pt-5"><h3 className="text-xl text-ink">Flexisave</h3><p className="mt-3 text-sm leading-7 text-stone-600">A structured savings solution designed to support disciplined financial planning and personal goals.</p></div>
           </div>
         </div>
       </PageSection>
@@ -90,7 +90,7 @@ export default function AboutPage() {
           <SectionHeader title="Core Values" />
           <ul className="grid gap-x-8 sm:grid-cols-2">
             {values.map((value) => (
-              <li key={value.name} className="border-b border-ink/10 py-5 text-base text-ink">
+              <li key={value.name} className="py-5 text-base text-ink">
                 <h3 className="font-sans text-base font-semibold">{value.name}</h3>
                 <p className="mt-2 text-sm leading-7 text-stone-600">{value.description}</p>
               </li>
@@ -100,7 +100,7 @@ export default function AboutPage() {
       </PageSection>
 
       <PageSection tinted>
-        <div className="grid gap-10 border-t border-ink/10 pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div className="grid gap-10 pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div><SectionHeader title="Our leadership" eyebrow="Founder & Managing Director" /><ContentPhoto name="ceo" aspectRatio={4 / 5} className="mt-6 max-w-[320px]" imageClassName="object-[50%_20%]" sizes="(min-width: 640px) 320px, 85vw" /></div>
           <div className="space-y-4 text-stone-700">
               <h3 className="text-3xl font-medium text-ink">Ifeanyi Luke Ananwude</h3>

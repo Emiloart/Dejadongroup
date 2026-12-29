@@ -30,12 +30,12 @@ export default function BusinessesPage() {
           <div>
             <h2 className="text-2xl font-semibold text-ink">See our work</h2>
             <p className="mt-2 text-stone-600">Browse photographs from our business areas.</p>
-            <div className="mt-4"><ButtonLink href="/gallery" variant="outline">Browse gallery</ButtonLink></div>
+            <div className="mt-4"><ButtonLink href="/gallery" variant="secondary">Browse gallery</ButtonLink></div>
           </div>
           <div>
             <h2 className="text-2xl font-semibold text-ink">Explore products</h2>
             <p className="mt-2 text-stone-600">Find agricultural products and food packages.</p>
-            <div className="mt-4"><ButtonLink href="/marketplace" variant="outline">Browse marketplace</ButtonLink></div>
+            <div className="mt-4"><ButtonLink href="/marketplace" variant="secondary">Browse marketplace</ButtonLink></div>
           </div>
         </div>
 

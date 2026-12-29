@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { DashboardAccessGate } from "@/components/dashboard-access-gate";
 import { DashboardSignOut } from "@/components/dashboard-sign-out";
@@ -58,7 +57,7 @@ export function DashboardLayout({ role, page, children }: DashboardLayoutProps) 
         </nav>
 
         <Link href="/" className="mt-auto hidden items-center gap-2 pt-8 text-sm font-semibold text-stone-300 hover:text-white lg:flex">
-          Visit website <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+          Visit website
         </Link>
       </aside>
 

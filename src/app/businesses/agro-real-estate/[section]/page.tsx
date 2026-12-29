@@ -17,7 +17,7 @@ export async function generateMetadata({ params: paramsPromise }: AgroRealEstate
   const path = `/businesses/agro-real-estate/${params.section}`;
   const match = getSectionByPath(path);
   if (!match || match.business.slug !== "agro-real-estate") notFound();
-  return publicPageMetadata(path, `${match.section.name} — Agro-Real Estate`, `Learn about ${match.section.name.toLowerCase()} and De Jadon Group’s agro-real estate offering.`);
+  return publicPageMetadata(path, `${match.section.name}, Agro-Real Estate`, `Learn about ${match.section.name.toLowerCase()} and De Jadon Group’s agro-real estate offering.`);
 }
 
 export function generateStaticParams() {
@@ -49,7 +49,7 @@ export default async function AgroRealEstateSectionPage({ params: paramsPromise 
   return (
     <SiteLayout>
       <PageSection>
-        <PageHero title={match.section.name} eyebrow="Agro-Real Estate" actions={<ButtonLink href="/businesses/agro-real-estate" variant="outline">Back to agro-real estate</ButtonLink>}>
+        <PageHero title={match.section.name} eyebrow="Agro-Real Estate" actions={<ButtonLink href="/businesses/agro-real-estate" variant="secondary">Back to agro-real estate</ButtonLink>}>
           <p>{intro}</p>
         </PageHero>
       </PageSection>
@@ -60,7 +60,7 @@ export default async function AgroRealEstateSectionPage({ params: paramsPromise 
               <SectionHeader title="How buying works" />
               <ol className="mt-7 space-y-5">
                 {agroRealEstateBuyingProcess.map((step, index) => (
-                  <li key={step} className="flex gap-5 border-t border-ink/10 pt-4 text-sm leading-7 text-stone-600">
+                  <li key={step} className="flex gap-5 pt-4 text-sm leading-7 text-stone-600">
                     <span className="font-semibold tabular-nums text-orangeAction">{String(index + 1).padStart(2, "0")}</span>{step}
                   </li>
                 ))}
@@ -70,7 +70,7 @@ export default async function AgroRealEstateSectionPage({ params: paramsPromise 
               <SectionHeader title="Services" />
               <div className="mt-7 space-y-5">
                 {agroRealEstateServices.map((service) => (
-                  <article key={service.name} className="border-t border-ink/10 pt-4">
+                  <article key={service.name} className="pt-4">
                     <h3 className="text-lg text-ink">{service.name}</h3>
                     {service.description ? <p className="mt-2 text-sm leading-7 text-stone-600">{service.description}</p> : null}
                     {service.audience ? <p className="mt-2 text-sm leading-7 text-stone-600">For {service.audience.charAt(0).toLowerCase() + service.audience.slice(1)}</p> : null}
@@ -85,12 +85,12 @@ export default async function AgroRealEstateSectionPage({ params: paramsPromise 
       {isGallery ? (
         <PageSection tinted>
           <GalleryGrid images={getGalleryImages("agro-real-estate")} emptyTitle="Project photography is being added" />
-          <div className="mt-8"><ButtonLink href="/gallery" variant="outline">View the full gallery</ButtonLink></div>
+          <div className="mt-8"><ButtonLink href="/gallery" variant="secondary">View the full gallery</ButtonLink></div>
         </PageSection>
       ) : null}
       {isGallery || params.section === "investment-plans" ? (
         <PageSection tinted>
-          <div className="flex flex-wrap items-center justify-between gap-6 border-t border-ink/10 pt-8">
+          <div className="flex flex-wrap items-center justify-between gap-6 pt-8">
             <p className="max-w-xl text-stone-600">Contact our team for current information about {match.section.name.toLowerCase()}.</p>
             <ButtonLink href="/contact">Contact us</ButtonLink>
           </div>

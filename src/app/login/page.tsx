@@ -1,7 +1,7 @@
 import { PortalAuthForm } from "@/components/portal-auth-form";
 import { HeroBackground } from "@/components/hero-background";
 import { SiteLayout } from "@/components/site-layout";
-import { ArrowUpRight, KeyRound, MailCheck } from "lucide-react";
+import { KeyRound, MailCheck } from "lucide-react";
 import Link from "next/link";
 import type { DashboardRole } from "@/types/site";
 import { heroMedia } from "@/lib/hero-media";
@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams: searchParamsPromise }: L
               <div className="flex gap-3"><KeyRound aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-agriculture" /><p className="text-xs leading-6 text-stone-600"><span className="block font-semibold text-ink">Client access</span>Activate with the token supplied by our team.</p></div>
               <div className="flex gap-3"><MailCheck aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-agriculture" /><p className="text-xs leading-6 text-stone-600"><span className="block font-semibold text-ink">Partner registration</span>Verify your email, add your details and choose a tier.</p></div>
             </div>
-            <Link href="/contact" className="mt-6 hidden min-h-11 lg:inline-flex items-center gap-2 text-sm font-semibold text-orange-700 hover:underline">Need a hand? Talk to our team<ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+            <Link href="/contact" className="mt-6 hidden min-h-11 lg:inline-flex items-center gap-2 text-sm font-semibold text-orange-700 hover:underline">Need a hand? Talk to our team</Link>
           </div>
           <div className="min-w-0 rounded-2xl border border-ink/10 bg-white p-4 shadow-[0_12px_48px_-28px_rgba(36,31,25,0.3)] sm:p-8 lg:p-9">
             <PortalAuthForm initialRole={initialRole} initialMode={searchParams?.mode === "signup" ? "signup" : "signin"} referral={searchParams?.ref} nextPath={searchParams?.next} />
