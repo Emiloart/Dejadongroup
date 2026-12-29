@@ -235,8 +235,29 @@ h1.section-heading {
   line-height: 1.6;
 }
 
+.hero-copy .site-button,
+.site-header .header-login {
+  position: relative;
+  border-radius: 8px;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
 .hero-copy .site-button {
-  padding-inline: clamp(.875rem, 3vw, 1.375rem);
+  min-height: 2.5rem;
+  padding: .5rem 1.125rem;
+}
+
+/* Keep a 44px tap area around the slimmer visible buttons. */
+.hero-copy .site-button::after,
+.site-header .header-login::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 2.75rem;
+  transform: translateY(-50%);
 }
 
 @media (max-width: 30rem) {

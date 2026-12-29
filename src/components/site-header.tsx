@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react
 import { BrandLogo } from "@/components/brand-logo";
 import { businesses, mainNavigation } from "@/lib/site-data";
 
+const loginStyle = "header-login inline-flex min-h-9 items-center justify-center bg-orangeAction px-3.5 text-white hover:bg-orange-800";
+
 function isActivePath(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -144,7 +146,7 @@ export function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-card min-h-11 px-2.5 py-3 text-sm font-semibold transition-colors xl:px-3 ${item.label === "Login" ? "ml-2 border border-orangeAction bg-orangeAction px-4 text-white hover:bg-orange-800" : active ? "text-orangeAction" : "text-stone-700 hover:text-orangeAction"}`}
+                className={item.label === "Login" ? `${loginStyle} ml-2` : `rounded-card min-h-11 px-2.5 py-3 text-sm font-semibold transition-colors xl:px-3 ${active ? "text-orangeAction" : "text-stone-700 hover:text-orangeAction"}`}
               >
                 {item.label}
               </Link>
@@ -152,7 +154,7 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined} onClick={() => setMenuOpen(false)} className="ml-auto inline-flex min-h-11 items-center rounded-card bg-orangeAction px-4 text-sm font-semibold text-white hover:bg-orange-800 min-[1120px]:hidden">Login</Link>
+        <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`${loginStyle} ml-auto min-[1120px]:hidden`}>Login</Link>
         <button
           ref={mobileMenuButtonRef}
           type="button"

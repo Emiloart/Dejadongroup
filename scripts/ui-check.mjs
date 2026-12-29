@@ -107,6 +107,26 @@ async function checkGalleryZoom(page, viewer) {
   }
 }
 
+async function checkHeroButtons(page, hero) {
+  const login = page.getByRole("banner").getByRole("link", { name: "Login", exact: true });
+  const primary = hero.getByRole("link", { name: "Explore Businesses", exact: true });
+  const contact = hero.getByRole("link", { name: "Contact", exact: true });
+  for (const [link, height, padding] of [[login, 36, "14px"], [primary, 40, "18px"], [contact, 40, "18px"]]) {
+    const metrics = await link.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      const hit = (y) => document.elementFromPoint(rect.left + rect.width / 2, y)?.closest("a") === el;
+      return [rect.height, style.paddingLeft, style.paddingRight, style.fontSize, style.fontWeight, style.borderRadius,
+        hit(rect.top + rect.height / 2 - 21), hit(rect.top + rect.height / 2 + 21)];
+    });
+    assert.deepEqual(metrics, [height, padding, padding, "14px", "600", "8px", true, true]);
+  }
+  assert.deepEqual(await contact.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return [style.backgroundColor, style.borderTopWidth, style.borderTopColor];
+  }), ["rgba(0, 0, 0, 0)", "1px", "rgb(255, 255, 255)"]);
+}
+
 async function checkHeroAndNavigation() {
   const page = await openPage();
   await page.clock.install();
@@ -121,6 +141,7 @@ async function checkHeroAndNavigation() {
   const welcome = page.getByRole("heading", { level: 1, name: "Welcome to De Jadon Group" });
   const agriculture = page.getByRole("heading", { level: 1, name: "Agriculture" });
   await welcome.waitFor();
+  await checkHeroButtons(page, hero);
   assert.equal(await hero.locator("button").count(), 0);
   assert.equal(await page.locator("footer").evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(6, 61, 48)");
   await page.setViewportSize({ width: 320, height: 740 });
@@ -167,6 +188,7 @@ async function checkHeroAndNavigation() {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('header[data-compact="false"]').waitFor();
+  await checkHeroButtons(page, hero);
   assert.deepEqual(await activeImage.boundingBox(), await hero.boundingBox());
   const businesses = button(page, "Businesses");
   await businesses.press("ArrowDown");
