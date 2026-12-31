@@ -1,11 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Pool, type PoolClient } from "pg";
+import { publicSiteOnly } from "@/lib/launch";
 
 type State = { pool?: Pool; context: AsyncLocalStorage<PoolClient> };
 const shared = globalThis as typeof globalThis & { dejadonPostgres?: State };
 const state: State = (shared.dejadonPostgres ||= { context: new AsyncLocalStorage<PoolClient>() });
 
 export const readOnlyDeployment = () =>
+  publicSiteOnly ||
   process.env.VERCEL_ENV === "preview" ||
   (!process.env.DATABASE_URL &&
     (Boolean(process.env.VERCEL) || (process.env.NODE_ENV === "production" && process.env.DEJADON_ENV !== "test")));

@@ -17,6 +17,7 @@ import { SiteLayout } from "@/components/site-layout";
 import { businesses, companyContact, founderMessage, homeFaqSections, homeHeroSlides, salesWhatsapp } from "@/lib/site-data";
 import { heroMedia } from "@/lib/hero-media";
 import { getPublishedNews } from "@/lib/news-store";
+import { publicSiteOnly } from "@/lib/launch";
 
 export const metadata = publicPageMetadata("/", "De Jadon Group", "Explore De Jadon Group’s agriculture, agro-real estate, Flexisave and partner opportunities in Nigeria.");
 
@@ -52,7 +53,7 @@ export default async function HomePage() {
           <p className="mt-5 max-w-xl text-base leading-8 sm:text-lg">The Partner Programme allows individuals to introduce De Jadon Group to prospective customers and earn a 10% commission when a referred prospect becomes a paying client.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <ButtonLink href="/partner-program">Explore the programme</ButtonLink>
-            <ButtonLink href="/login?role=partner" variant="inverse">Partner login</ButtonLink>
+            {!publicSiteOnly && <ButtonLink href="/login?role=partner" variant="inverse">Partner login</ButtonLink>}
           </div>
         </div>
       </section>
@@ -96,7 +97,7 @@ export default async function HomePage() {
       </PageSection>
       <ManagedPublicContent />
       <NewsCarousel articles={articles} />
-      <NewsletterSection />
+      {!publicSiteOnly && <NewsletterSection />}
     </SiteLayout>
   );
 }
