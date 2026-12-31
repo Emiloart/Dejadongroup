@@ -56,7 +56,9 @@ Partner email verification uses Resend. NGN partner registration, upgrades and i
 
 Marketplace checkout/orders, quantity inventory, shipping, partner commission accounting and client payout execution are unavailable. Legacy Agro client balances remain explicit manual records; savings balances are derived from the savings ledger. Savings withdrawal approval never claims that money was transferred.
 
-**Live savings collection and withdrawal execution remain disabled.** PostgreSQL test environments support scoped claims, cashier batches, partial receipts, independent deposit reconciliation and approved reversals under `/admin/cash`. Verified Paystack test contributions and counted cash share one append-only ledger. No financial terms or balances are seeded. See the [setup guide](docs/admin/postgres-setup.md) and [financial controls](docs/admin/financial-workflows.md).
+**Live savings collection and withdrawal execution remain disabled.** PostgreSQL test environments support scoped claims, cashier batches, partial receipts, independent deposit reconciliation and approved reversals under `/admin/cash`. Verified Paystack test contributions and counted cash share one append-only ledger. No balances are seeded. See the [setup guide](docs/admin/postgres-setup.md) and [financial controls](docs/admin/financial-workflows.md).
+
+The food package catalogue at `/marketplace?category=food-packages` includes the 2027 brochure. Clients can compare daily and monthly contributions, confirm with their existing login and track progress on their dashboard. Contributions adjust to confirmed payments and the time left through 30 November 2027. Staff review, approve and activate each request under `/admin/savings`. See [package schedules and controls](docs/admin/financial-workflows.md#2027-marketplace-food-packages).
 
 ## Verification
 

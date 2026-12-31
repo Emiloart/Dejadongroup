@@ -19,7 +19,7 @@ type AccountShellProps = {
 
 export function AccountShell({ role, page, navigation, sectionLabel, sections, signOut, children }: AccountShellProps) {
   const title = role === "client" ? "Client account" : "Partner dashboard";
-  const current = navigation.find((item) => item.page === page)?.label ?? title;
+  const current = navigation.find((item) => item.page === page)?.label;
   return (
     <Suspense fallback={<p className="p-6" role="status">Loading dashboard…</p>}>
       <div className="min-h-screen bg-warm text-ink lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
@@ -29,7 +29,7 @@ export function AccountShell({ role, page, navigation, sectionLabel, sections, s
             <Link href="/" aria-label="De Jadon Group, home"><BrandLogo light className="h-11 w-auto" /></Link>
             <div className="lg:hidden">{signOut}</div>
           </div>
-          <WorkspaceMenu label={title + " · " + current}>
+          <WorkspaceMenu label={current ? title + " · " + current : title}>
             <DashboardRoleSwitcher role={role} />
             <nav aria-label={title + " pages"} className="grid gap-1 border-t border-white/20 p-3 sm:grid-cols-2 lg:grid-cols-1 lg:border-0 lg:px-0">
               {navigation.map((item) => (
@@ -53,7 +53,7 @@ export function AccountShell({ role, page, navigation, sectionLabel, sections, s
         <div className="min-w-0">
           <header className="hidden border-b border-ink/10 lg:block">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-10 py-3">
-              <p className="text-sm text-stone-600">{title} <span aria-hidden="true" className="px-2">/</span> <strong className="text-ink">{current}</strong></p>
+              <p className="text-sm text-stone-600">{title}{current && <><span aria-hidden="true" className="px-2">/</span><strong className="text-ink">{current}</strong></>}</p>
               {signOut}
             </div>
           </header>

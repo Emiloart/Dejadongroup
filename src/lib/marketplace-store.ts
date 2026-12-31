@@ -2,7 +2,8 @@ import { readDocument, writeDocument, storageTransaction } from "@/lib/site-stor
 import { randomUUID } from "node:crypto";
 import { putObject, getObject } from "@/lib/object-storage";
 import path from "node:path";
-import { marketplaceCategories, marketplaceProducts, type MarketplaceProduct } from "@/lib/marketplace-data";
+import { isFoodPlaceholder, marketplaceCategories, marketplaceProducts, type MarketplaceProduct } from "@/lib/marketplace-data";
+import { brochurePackage, brochureProducts } from "@/lib/food-packages";
 
 export class CatalogError extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -19,11 +20,18 @@ function defaults(product: MarketplaceProduct): MarketplaceProduct {
 export async function getAdminProducts(): Promise<MarketplaceProduct[]> {
   const catalog = await readDocument<{ version: number; products: MarketplaceProduct[] }>("products.json", { version: 1, products: marketplaceProducts });
   if (!Array.isArray(catalog.products)) throw new Error("Invalid catalogue file");
-  return catalog.products.map(defaults);
+  // Older saved catalogues also receive the brochure. Keep all staff edits,
+  // including drafts, out-of-stock flags and archived rows, authoritative.
+  const saved = new Set(catalog.products.map((product) => product.slug));
+  return [...catalog.products, ...brochureProducts.filter((item) => !saved.has(item.slug))].map(defaults);
 }
 
 export async function getPublishedProducts() {
   return (await getAdminProducts()).filter((product) => product.status === "published");
+}
+
+export async function storefrontProducts() {
+  return (await getPublishedProducts()).filter((product) => !isFoodPlaceholder(product));
 }
 
 export async function getPublishedProduct(slug: string) {
@@ -84,6 +92,9 @@ export async function saveMarketplaceProduct(form: FormData, slug?: string) {
     const products = await getAdminProducts();
     const existing = slug ? products.find((product) => product.slug === slug) : undefined;
     if (slug && !existing) throw new CatalogError("Product not found.", 404);
+    if (existing && brochurePackage(existing) && (fields.price !== null || fields.unit || fields.category !== existing.category)) {
+      throw new CatalogError("Brochure packages use scheduled rates. Keep the food category and leave price and unit blank.");
+    }
     let productSlug = slug;
     if (!productSlug) {
       const base = fields.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "product";

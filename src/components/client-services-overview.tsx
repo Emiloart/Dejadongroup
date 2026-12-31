@@ -3,6 +3,7 @@ import { serviceAssignments } from "@/lib/client-services";
 import { clientSavingsView } from "@/lib/savings-store";
 import { serviceLabels, servicePaths, savingsMoney } from "@/lib/savings-types";
 import { ClientOverview } from "@/components/client-overview";
+import { PackageContributions } from "@/components/package-contributions";
 import type { ClientDetails } from "@/lib/client-types";
 
 export async function ClientServicesOverview({ client }: { client: ClientDetails }) {
@@ -13,10 +14,23 @@ export async function ClientServicesOverview({ client }: { client: ClientDetails
     const latest = view?.accounts.find(({account}) => account.accountStatus === "active") || view?.accounts.at(-1);
     const recent = latest?.statement.filter((entry) => entry.direction === "credit").at(-1);
     const pending = latest?.payments.some((payment) => payment.status === "pending" || payment.status === "exception");
-    return <article key={assignment.id} className="min-w-0 rounded-card border border-ink/10 bg-white p-6"><h2 className="text-2xl">{serviceLabels[assignment.service]}</h2><p className="mt-3 text-sm font-semibold capitalize text-agriculture">{!enabled ? `Access ${assignment.status}` : assignment.service === "agro_real_estate" ? "Service available" : !latest ? "Service available · Enrollment required" : latest.account.accountStatus === "active" ? latest.totals.remainingKobo === 0 ? latest.account.package ? "Savings target reached · Awaiting fulfillment" : "Savings target reached" : "Active plan" : latest.account.accountStatus.replaceAll("_", " ") === "not active" ? `Enrollment ${latest.account.enrollmentStatus.replaceAll("_", " ")}` : latest.account.accountStatus}</p>
-      {latest ? <><p className="mt-3 text-sm">{latest.account.package?.name || latest.account.plan.name}</p><p className="mt-2 text-sm text-stone-600">Confirmed contributions: {savingsMoney(latest.totals.confirmedKobo)}{latest.totals.percent !== null ? ` · ${latest.totals.percent}% of target` : ""}</p>{latest.schedule.nextDue ? <p className="mt-2 text-sm">{latest.schedule.due ? "Contribution due" : "Next contribution"}: {latest.schedule.nextDue}{latest.schedule.overdueCount ? ` · ${latest.schedule.overdueCount} overdue` : ""}</p> : null}{pending ? <p className="mt-2 text-sm text-orange-800">Payment awaiting provider confirmation.</p> : null}{["started", "information_pending"].includes(latest.account.enrollmentStatus) ? <p className="mt-2 text-sm text-orange-800">Action required: review and accept your agreement.</p> : null}{recent ? <p className="mt-2 text-xs text-stone-500">Latest confirmed contribution: {savingsMoney(recent.amountKobo)} · {recent.createdAt.slice(0, 10)}</p> : null}</> : <p className="mt-3 text-sm leading-7 text-stone-600">{assignment.service === "agro_real_estate" ? "Property, investment, processes and recorded withdrawal history." : "Your plan will appear after enrollment and staff approval."}</p>}
+    return <article key={assignment.id} className="min-w-0 rounded-card border border-ink/10 bg-white p-6"><h2 className="text-2xl">{serviceLabels[assignment.service]}</h2><p className="mt-3 text-sm font-semibold capitalize text-agriculture">{!enabled ? `Access ${assignment.status}` : assignment.service === "agro_real_estate" ? "Service available" : !latest ? "Service available · Enrollment required" : latest.account.accountStatus === "active" ? latest.funded ? latest.account.package ? "Paid in full · Awaiting fulfillment" : "Savings target reached" : "Active plan" : latest.account.accountStatus.replaceAll("_", " ") === "not active" ? `Enrollment ${latest.account.enrollmentStatus.replaceAll("_", " ")}` : latest.account.accountStatus}</p>
+      {latest ? <>
+        <p className="mt-3 text-sm">{latest.account.package?.name || latest.account.plan.name}</p>
+        {latest.account.package?.schedule ? (
+          <div className="mt-3 text-sm text-stone-600">
+            <PackageContributions rates={latest.schedule.rates ?? null} frequency={latest.account.plan.frequency === "daily" ? "daily" : "monthly"}
+              percent={latest.totals.percent ?? 0} started={latest.totals.confirmedKobo > 0} enrolled />
+            <p className="mt-1">Ends {latest.account.package.schedule.endDate}</p>
+          </div>
+        ) : <p className="mt-2 text-sm text-stone-600">Confirmed contributions: {savingsMoney(latest.totals.confirmedKobo)}{latest.totals.percent !== null ? ` · ${latest.totals.percent === 0 && latest.totals.confirmedKobo > 0 ? "<1" : latest.totals.percent}% of target` : ""}</p>}
+        {latest.packageClosed ? <p className="mt-2 text-sm">Contribution period closed</p> : latest.schedule.nextDue ? <p className="mt-2 text-sm">{latest.schedule.due ? "Contribution due" : "Next contribution"}: {latest.schedule.nextDue}{latest.schedule.overdueCount ? ` · ${latest.schedule.overdueCount} overdue` : ""}</p> : null}
+        {pending && <p className="mt-2 text-sm text-orange-800">Payment awaiting provider confirmation.</p>}
+        {["started", "information_pending"].includes(latest.account.enrollmentStatus) && <p className="mt-2 text-sm text-orange-800">Action required: review and accept your agreement.</p>}
+        {recent && <p className="mt-2 text-xs text-stone-500">Latest confirmed contribution: {savingsMoney(recent.amountKobo)} · {recent.createdAt.slice(0, 10)}</p>}
+      </> : <p className="mt-3 text-sm leading-7 text-stone-600">{assignment.service === "agro_real_estate" ? "Property, investment, processes and recorded withdrawal history." : "Your plan will appear after enrollment and staff approval."}</p>}
       <p className="mt-3 text-xs text-stone-500">Updated {(latest?.account.updatedAt || assignment.updatedAt).slice(0, 10)}</p>{enabled ? <Link href={`/dashboard/client/${servicePaths[assignment.service]}`} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-orange-700">Open {serviceLabels[assignment.service]}</Link> : null}
-      {latest?.account.accountStatus === "active" && latest.totals.remainingKobo !== 0 && (
+      {latest?.account.accountStatus === "active" && !latest.funded && (!latest.packageClosed || pending) && (
         <div className="mt-2">
           <Link href={"/dashboard/client/" + servicePaths[assignment.service] + "#contribute"}
             className="inline-flex min-h-11 items-center rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white">

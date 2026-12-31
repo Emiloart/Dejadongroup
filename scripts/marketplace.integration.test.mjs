@@ -21,7 +21,7 @@ test("protected product publishing, uploads, persistence, and draft isolation", 
   let output = "";
   async function start() {
     output = "";
-    server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+    server = spawn(process.execPath, ["--require", "./scripts/food-package-test-clock.cjs", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
       env: { ...process.env, DATABASE_URL: "", DEJADON_ENV: "test", ADMIN_EMAIL: email, ADMIN_PASSWORD: password, DEJADON_DATA_DIR: directory },
       stdio: ["ignore", "pipe", "pipe"]
     });
@@ -86,7 +86,19 @@ test("protected product publishing, uploads, persistence, and draft isolation", 
     cookie = setCookie.split(";")[0];
     assert.match(await (await request("/admin")).text(), /Sales &amp; Marketplace/);
     const initial = await (await request("/api/admin/products")).json();
-    assert.equal(initial.products.length, 4);
+    assert.equal(initial.products.length, 12);
+    const packages = initial.products.filter((item) => item.category === "food-packages");
+    assert.equal(packages.length, 9);
+    assert.ok(packages.every((item) => item.image && item.status === "published"));
+    const catalogue = await (await request("/marketplace?category=food-packages")).text();
+    for (const item of packages) assert.ok(catalogue.includes("/marketplace/" + item.slug));
+    assert.doesNotMatch(catalogue, /Fish Heads/);
+    const detail = await (await request("/marketplace/odogwu-achalugo-2027")).text();
+    assert.match(detail, /2 painters of crayfish/);
+    assert.match(detail, /30 November 2027/);
+    assert.match(detail, /Sign in to add to my dashboard/);
+    assert.doesNotMatch(detail, /Savings target|501,000|490,600/);
+    assert.match(detail, /food-package-savings%2Fadd%3Fslug%3Dodogwu-achalugo-2027/);
 
     const draftForm = form();
     draftForm.set("image", new Blob([photo], { type: "image/png" }), "photo.png");
@@ -131,7 +143,7 @@ test("protected product publishing, uploads, persistence, and draft isolation", 
     const slugs = await Promise.all(concurrent.map(async (result) => (await result.json()).product.slug));
     assert.equal(new Set(slugs).size, 2);
     const saved = JSON.parse(await readFile(path.join(directory, "products.json"), "utf8"));
-    assert.equal(saved.products.length, 7);
+    assert.equal(saved.products.length, initial.products.length + 3);
 
     await stop();
     await start();

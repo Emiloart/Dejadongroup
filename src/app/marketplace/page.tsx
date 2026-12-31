@@ -6,7 +6,7 @@ import { ProductCard } from "@/components/product-card";
 import { SectionHeader } from "@/components/section-header";
 import { SiteLayout } from "@/components/site-layout";
 import { marketplaceCategories } from "@/lib/marketplace-data";
-import { getPublishedProducts } from "@/lib/marketplace-store";
+import { storefrontProducts } from "@/lib/marketplace-store";
 import { siteUrl } from "@/lib/seo";
 import { salesWhatsapp } from "@/lib/site-data";
 import { SocialIcon } from "@/components/social-icon";
@@ -29,7 +29,7 @@ type MarketplacePageProps = { searchParams?: Promise<{ category?: string }> };
 export default async function MarketplacePage({ searchParams: searchParamsPromise }: MarketplacePageProps) {
   const searchParams = await searchParamsPromise;
   const category = marketplaceCategories.find((item) => item.slug === searchParams?.category)?.slug;
-  const publishedProducts = await getPublishedProducts();
+  const publishedProducts = await storefrontProducts();
   const products = category ? publishedProducts.filter((product) => product.category === category) : publishedProducts;
 
   return (
@@ -39,7 +39,7 @@ export default async function MarketplacePage({ searchParams: searchParamsPromis
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-agriculture">Products from De Jadon Group</p>
             <h1 className="section-heading mt-3 text-forest">Marketplace</h1>
-            <p className="mt-4 max-w-xl leading-7 text-stone-600">Browse fish, food packages and other farm products. Contact our team to confirm prices and availability.</p>
+            <p className="mt-4 max-w-xl leading-7 text-stone-600">Browse farm products or choose a 2027 food package. Add a package to your client dashboard to track daily or monthly contributions through 30 November.</p>
           </div>
           <Link href="/businesses/agriculture" className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-agriculture hover:text-orangeAction lg:self-auto">About our agriculture business</Link>
         </div>
@@ -56,7 +56,7 @@ export default async function MarketplacePage({ searchParams: searchParamsPromis
           <a href={salesWhatsapp.href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-agriculture hover:text-orange-700"><SocialIcon platform="whatsapp" className="h-5 w-5" />WhatsApp sales support</a>
           <span role="status" className="text-sm text-stone-500">{products.length} {products.length === 1 ? "product" : "products"}{category ? ` in ${marketplaceCategories.find((item) => item.slug === category)?.name.toLowerCase()}` : ""}</span>
         </div>
-        {products.length ? <div className="mt-2 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {products.length ? <div className="mt-2 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => <ProductCard key={product.slug} product={product} />)}
         </div> : <div className="py-16 text-center">
           <Package aria-hidden="true" className="mx-auto h-8 w-8 text-agriculture" strokeWidth={1.5} />
@@ -68,12 +68,12 @@ export default async function MarketplacePage({ searchParams: searchParamsPromis
       </section>
       <PageSection>
         <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
-          <SectionHeader title="How enquiries work" eyebrow="Ordering" />
+          <SectionHeader title="How it works" eyebrow="Marketplace" />
           <ol className="grid gap-6 sm:grid-cols-3">
             {[
               ["01", "Choose a product", "Browse the catalogue and open a product for more details."],
-              ["02", "Send an enquiry", "Tell us the quantity you need and your location."],
-              ["03", "Confirm with our team", "We will confirm current availability, pricing and next steps."]
+              ["02", "Choose a plan or enquire", "For a food package, choose a start month and payment schedule. For other products, send your quantity and location."],
+              ["03", "Track your package", "Sign in to confirm your package. Follow staff approval, contributions and fulfillment in Food Package Savings."]
             ].map(([number, title, description]) => (
               <li key={number} className="pt-5">
                 <span className="text-sm font-semibold text-orangeAction">{number}</span>

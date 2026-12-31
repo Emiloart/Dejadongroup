@@ -3,6 +3,24 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import support from './partner-test-support.cjs';
+import { checkMarketplaceEnrollment } from './food-package-flow.mjs';
+
+test('marketplace package selection, consent, assignment and repeated payments', { timeout: 120000 }, async () => {
+  const h = await support.startPartnerHarness({ savingsPaymentsMode: 'test', foodPackageClock: true });
+  try {
+    const owner = await h.adminSession();
+    const create = (path, body) => h.request(path, { method: 'POST', cookie: owner, body });
+    const email = 'brochure@example.test';
+    const { client } = await h.json(await create('/api/admin/clients', { email, fullName: 'Package Client', verified: true }), 201);
+    const { token } = await h.json(await create('/api/admin/clients/' + client.id + '/token', { action: 'issue' }));
+    const registered = await h.request('/api/client/register', { method: 'POST', body: { token, email, password: 'fixture-savings-password' } });
+    await h.json(registered, 201);
+    await checkMarketplaceEnrollment(h, owner, h.cookie(registered), client.id);
+  } catch (error) {
+    console.error(h.output().slice(-1600));
+    throw error;
+  } finally { await h.close(); }
+});
 
 test('shared client services, scoped staff enrollment, package agreements, payment callbacks and financial separation', { timeout: 180000 }, async () => {
   const h = await support.startPartnerHarness({ savingsPaymentsMode: 'test' });

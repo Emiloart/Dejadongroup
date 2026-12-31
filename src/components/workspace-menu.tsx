@@ -27,7 +27,7 @@ export function WorkspaceMenu({ label, children }: { label: string; children: Re
         className="flex min-h-12 w-full items-center gap-3 rounded-card px-4 py-3 text-left text-sm font-semibold hover:bg-white/10 lg:hidden"
       >
         {open ? <X aria-hidden="true" size={21} /> : <Menu aria-hidden="true" size={21} />}
-        {open ? "Close menu" : "Menu"}
+        <span className="shrink-0 whitespace-nowrap">{open ? "Close menu" : "Menu"}</span>
         <span className="ml-auto min-w-0 text-right text-orange-100">{label}</span>
       </button>
       <div

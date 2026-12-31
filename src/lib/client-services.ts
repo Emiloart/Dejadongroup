@@ -44,6 +44,19 @@ export async function requireClientService(clientId: string, service: ClientServ
   if (!assignment) throw new AdminError("Service not found.", 404);
   return assignment;
 }
+/** Only called inside a verified client's marketplace enrollment transaction. */
+export async function assignFoodPackageService(clientId: string) {
+  const existing = (await serviceAssignments(clientId)).find((item) => item.service === "food_package_savings");
+  if (existing) {
+    if (existing.status !== "enabled") throw new AdminError("Contact support about your Food Package Savings access.", 403);
+    return existing;
+  }
+  const actorId = `client:${clientId}`;
+  const assignment = newAssignment(clientId, "food_package_savings", actorId, "Client confirmed a marketplace food package.");
+  await updateCollection<ServiceAssignment, void>("client-services", (items) => ({ items: [...items, assignment], result: undefined }));
+  await appendAudit({ actorId, action: "client.service.assigned", resource: "client-service", resourceId: assignment.id, after: assignment });
+  return assignment;
+}
 /** Identity/profile responses must not become a back door into a suspended service. */
 export async function visibleClientDetails(client: ClientDetails): Promise<ClientDetails> {
   const agro = (await serviceAssignments(client.id)).some((item) => item.service === "agro_real_estate" && item.status === "enabled");

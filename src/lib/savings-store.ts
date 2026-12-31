@@ -5,7 +5,10 @@ import { readCollection, updateCollection, storageTransaction } from "@/lib/site
 import { appendAudit } from "@/lib/admin-audit";
 import { AdminError } from "@/lib/admin-store";
 import { can, inScope, type AdminPrincipal, type Permission } from "@/lib/admin-permissions";
-import { requireClientService, recordEvent } from "@/lib/client-services";
+import { assignFoodPackageService, requireClientService, recordEvent, serviceAssignments } from "@/lib/client-services";
+import { brochurePlanPrefix, foodPackageOffer } from "@/lib/food-package-offer";
+import { lagosDate, packageInstallment, periodsLeft, type PackageFrequency } from "@/lib/food-packages";
+import { nextContributionKobo, openSavingsAccount } from "@/lib/savings-types";
 import { kobo } from "@/lib/finance-store";
 import { getPublishedProducts } from "@/lib/marketplace-store";
 import type { ClientDetails } from "@/lib/client-types";
@@ -13,7 +16,34 @@ import type { FinanceLedgerEntry, FoodSavingsOffer, PackageSnapshot, SavingsAcco
 
 type Configuration = { plans: SavingsPlanConfig[]; offers: FoodSavingsOffer[] };
 export const savingsAccounts = () => readCollection<SavingsAccount>("savings-accounts");
-export async function savingsConfiguration(): Promise<Configuration> { return (await readCollection<Configuration>("savings-config"))[0] || { plans: [], offers: [] }; }
+export async function foodPackageAccess(clientId: string) {
+  const assignment = (await serviceAssignments(clientId)).find((item) => item.service === "food_package_savings");
+  if (!assignment) return "available";
+  if (assignment.status !== "enabled") return "blocked";
+  const open = (await savingsAccounts()).some((item) =>
+    item.clientId === clientId && item.service === assignment.service && openSavingsAccount(item));
+  return open ? "enrolled" : "available";
+}
+const managedPlan = (plan: SavingsPlanConfig) => !plan.id.startsWith(brochurePlanPrefix);
+export async function savingsConfiguration(): Promise<Configuration> {
+  const config = (await readCollection<Configuration>("savings-config"))[0];
+  return { plans: config?.plans.filter(managedPlan) ?? [], offers: config?.offers ?? [] };
+}
+
+// The database requires a plan record for every agreement. Store each selected
+// brochure schedule once, separate from editable, reusable staff-defined plans.
+async function recordBrochurePlan(offer: NonNullable<Awaited<ReturnType<typeof foodPackageOffer>>>) {
+  const id = brochurePlanPrefix + offer.fingerprint;
+  return updateCollection<Configuration, SavingsPlanConfig>("savings-config", (items) => {
+    const config = items[0] || { plans: [], offers: [] };
+    const existing = config.plans.find((plan) => plan.id === id);
+    if (existing) return { items, result: existing };
+    const now = new Date().toISOString();
+    const plan = { ...offer.terms, id, createdAt: now, updatedAt: now, updatedBy: null };
+    config.plans.push(plan);
+    return { items: [config], result: plan };
+  });
+}
 export function savingsAdmin(admin: AdminPrincipal, permission: Permission, clientId?: string) {
   if (!can(admin, permission)) throw new AdminError("You do not have permission for this savings action.", 403);
   if (clientId && !inScope(admin, "clients", clientId)) throw new AdminError("Client not found.", 404);
@@ -28,7 +58,7 @@ export async function saveSavingsPlan(admin: AdminPrincipal, input: Record<strin
   savingsAdmin(admin, "savings.plans.manage");
   return updateCollection<Configuration, SavingsPlanConfig>("savings-config", async (items) => {
     const config = items[0] || { plans: [], offers: [] }; const before = config.plans.find((plan) => plan.id === input.id);
-    if (input.id && !before) throw new AdminError("Plan not found.", 404);
+    if (input.id && (!before || !managedPlan(before))) throw new AdminError("Plan not found.", 404);
     if (input.service !== "flexisave" && input.service !== "food_package_savings") throw new AdminError("Choose a savings service.");
     if (before && before.service !== input.service) throw new AdminError("A plan's service cannot change.", 409);
     if (!["daily", "weekly", "monthly"].includes(String(input.frequency))) throw new AdminError("Choose a contribution frequency.");
@@ -59,7 +89,7 @@ export async function saveFoodOffer(admin: AdminPrincipal, input: Record<string,
     if (!product) throw new AdminError("Choose an available published food-package product.");
     if (!Array.isArray(input.planIds) || !input.planIds.length || input.planIds.length > 20 || new Set(input.planIds).size !== input.planIds.length) throw new AdminError("Choose one or more distinct contribution plans.");
     const planIds = input.planIds.map(String);
-    if (planIds.some((id) => !config.plans.some((plan) => plan.id === id && plan.service === "food_package_savings" && plan.status === "published"))) throw new AdminError("Offer plans must be published food-package contribution plans.");
+    if (planIds.some((id) => !config.plans.some((plan) => managedPlan(plan) && plan.id === id && plan.service === "food_package_savings" && plan.status === "published"))) throw new AdminError("Offer plans must be published food-package contribution plans.");
     if (!Array.isArray(input.fulfillmentStages) || input.fulfillmentStages.length > 10) throw new AdminError("Configure up to ten approved fulfillment stages, or leave them empty.");
     const stages = input.fulfillmentStages.map((raw: unknown) => {
       if (!raw || typeof raw !== "object") throw new AdminError("Check the fulfillment stages."); const stage = raw as Record<string, unknown>;
@@ -99,18 +129,32 @@ async function enrolledClient(clientId: string) {
 export async function requestSavingsEnrollment(clientId: string, service: SavingsService, input: Record<string, unknown>, representative?: AdminPrincipal) {
   return storageTransaction(async () => {
     if (representative) savingsAdmin(representative, "savings.enrollments.manage", clientId);
-    const assignment = await requireClientService(clientId, service); const client = await enrolledClient(clientId);
-    const accounts = await savingsAccounts();
-    if (accounts.some((item) => item.clientId === clientId && item.service === service && item.accountStatus !== "completed" && !["rejected", "cancelled"].includes(item.enrollmentStatus))) throw new AdminError("This service already has an open enrollment or plan. Review that record first.", 409);
-    const options = await availableSavingsOptions(service); let plan: SavingsPlanConfig | undefined; let snapshot: PackageSnapshot | null = null; let expected = "";
-    if (service === "flexisave") { const option = options.plans.find((item) => item.plan.id === input.planId); plan = option?.plan; expected = option?.fingerprint || ""; }
-    else {
+    const marketplace = !representative && service === "food_package_savings" && input.action === "add-package";
+    const client = await enrolledClient(clientId);
+    if (marketplace && !client.activatedAt) throw new AdminError("Activate your client account first.", 403);
+    const existing = marketplace ? null : await requireClientService(clientId, service);
+    const brochure = marketplace ? await foodPackageOffer(input) : null;
+    let plan: SavingsPlanConfig | undefined; let snapshot: PackageSnapshot | null = null; let expected = "";
+    if (marketplace) {
+      if (!brochure) throw new AdminError("This package or schedule is no longer available.", 409);
+      snapshot = brochure.snapshot;
+      expected = brochure.fingerprint;
+    } else if (service === "flexisave") {
+      const options = await availableSavingsOptions(service);
+      const option = options.plans.find((item) => item.plan.id === input.planId); plan = option?.plan; expected = option?.fingerprint || "";
+    } else {
+      const options = await availableSavingsOptions(service);
       const option = options.offers.find((item) => item.offer.id === input.offerId); plan = option?.plans.find((item) => item.id === input.planId); expected = option?.fingerprint || "";
       if (option) snapshot = { offerId: option.offer.id, offerVersion: option.offer.version, productSlug: option.product.slug, name: option.product.name, description: option.product.description || option.product.summary, image: option.product.image || null, imageAlt: option.product.imageAlt || option.product.name, contents: option.offer.contents, targetKobo: option.offer.targetKobo, fulfillmentTerms: option.offer.fulfillmentTerms, fulfillmentStages: structuredClone(option.offer.fulfillmentStages) };
     }
-    if (!plan || !expected) throw new AdminError("This savings option is unavailable.", 409);
+    if (!expected) throw new AdminError("This savings option is unavailable.", 409);
     if (input.fingerprint !== expected) throw new AdminError("The offer or terms changed. Refresh and review the current details.", 409);
     if (!representative && input.agree !== true) throw new AdminError("Review and accept the displayed agreement first.");
+    const assignment = existing ?? await assignFoodPackageService(clientId);
+    const accounts = await savingsAccounts();
+    if (accounts.some((item) => item.clientId === clientId && item.service === service && openSavingsAccount(item))) throw new AdminError("This service already has an open enrollment or plan. Review that record first.", 409);
+    if (brochure) plan = await recordBrochurePlan(brochure);
+    if (!plan) throw new AdminError("This savings option is unavailable.", 409);
     if (!representative && plan.requirePhone && !client.phone) throw new AdminError("Add the required phone number in your profile before submitting.");
     const actor = representative?.id || `client:${clientId}`; const event = recordEvent(actor, representative ? "started" : "submitted", representative ? "In-person enrollment started; client consent is pending." : "Client accepted the displayed agreement.");
     const account: SavingsAccount = { id: randomUUID(), clientId, assignmentId: assignment.id, service, representativeId: representative?.id || null, enrollmentStatus: representative ? "started" : "submitted", accountStatus: "not_active", plan: structuredClone(plan), package: snapshot, consent: representative ? null : { at: event.at, clientId, text: plan.consentText }, startDate: null, approvedAt: null, activatedAt: null, fulfillment: { stageId: null, complete: false, updates: [] }, createdAt: event.at, updatedAt: event.at, history: [event] };
@@ -146,7 +190,9 @@ export async function changeSavingsEnrollment(admin: AdminPrincipal, input: Reco
       if (account.enrollmentStatus !== "approved" || account.accountStatus !== "not_active" || !account.consent) throw new AdminError("An approved enrollment with consent is required.", 409);
       await requireClientService(account.clientId, account.service); const client = await enrolledClient(account.clientId);
       if (!client.activatedAt || account.plan.requirePhone && !client.phone) throw new AdminError("The client must activate their account and provide the required information first.", 409);
-      account.accountStatus = "active"; account.activatedAt = new Date().toISOString(); account.startDate = account.activatedAt.slice(0, 10);
+      if (packageClosed(account)) throw new AdminError("This package's contribution period has ended.", 409);
+      account.accountStatus = "active"; account.activatedAt = new Date().toISOString();
+      account.startDate = account.package?.schedule?.startDate ?? account.activatedAt.slice(0, 10);
     } else if (action === "suspend") { if (account.accountStatus !== "active") throw new AdminError("Only an active savings account can be suspended.", 409); account.accountStatus = "suspended"; }
     else if (action === "resume") { if (account.accountStatus !== "suspended") throw new AdminError("Only suspended savings accounts can resume.", 409); await requireClientService(account.clientId, account.service); await enrolledClient(account.clientId); account.accountStatus = "active"; }
     else throw new AdminError("Choose a supported enrollment action.");
@@ -157,6 +203,10 @@ export async function changeSavingsEnrollment(admin: AdminPrincipal, input: Reco
   });
 }
 export function accountTarget(account: SavingsAccount) { return account.package?.targetKobo ?? account.plan.targetKobo; }
+export function packageClosed(account: SavingsAccount, now = new Date()) {
+  const schedule = account.package?.schedule;
+  return Boolean(schedule && lagosDate(now) > schedule.endDate);
+}
 export function savingsTotals(account: SavingsAccount, ledger: FinanceLedgerEntry[]) {
   const entries = ledger.filter((entry) => entry.accountId === account.id && entry.clientId === account.clientId);
   const confirmedKobo = entries.reduce((sum, entry) => sum + (entry.direction === "credit" ? entry.amountKobo : -entry.amountKobo), 0);
@@ -172,10 +222,61 @@ export function scheduledDate(account: SavingsAccount, index: number) {
   else date.setUTCDate(date.getUTCDate() + steps * (account.plan.frequency === "weekly" ? 7 : 1));
   return date.toISOString().slice(0, 10);
 }
-export function contributionSchedule(account: SavingsAccount, ledger: FinanceLedgerEntry[], now = new Date()) {
-  const totals = savingsTotals(account, ledger);
-  if (!account.startDate || account.accountStatus === "completed" || totals.remainingKobo === 0) return { nextDue: null, overdueCount: 0, due: false };
-  const covered = Math.floor(totals.confirmedKobo / account.plan.contributionKobo); const nextDue = scheduledDate(account, covered)!; const today = now.toISOString().slice(0, 10);
+type ContributionSchedule = {
+  nextDue: string | null;
+  overdueCount: number;
+  due: boolean;
+  amountKobo: number;
+  rates?: Record<PackageFrequency, number>;
+};
+
+// Use the frozen goal and confirmed ledger, never the current catalogue or a
+// client-supplied amount. A cleared period moves the next due date forward once.
+function packageContributionSchedule(
+  account: SavingsAccount, ledger: FinanceLedgerEntry[], remaining: number, today: string
+): ContributionSchedule {
+  const { startDate, endDate, installments } = account.package!.schedule!;
+  const frequency = account.plan.frequency;
+  if (frequency !== "daily" && frequency !== "monthly") throw new AdminError("Check this package schedule.", 409);
+  if (today > endDate) return { nextDue: null, overdueCount: 0, due: false, amountKobo: 0 };
+
+  const periodStart = frequency === "monthly" ? today.slice(0, 8) + "01" : today;
+  let prepaid = 0;
+  let paidThisPeriod = 0;
+  for (const entry of ledger) {
+    if (entry.accountId !== account.id || entry.clientId !== account.clientId) continue;
+    const date = lagosDate(new Date(entry.createdAt));
+    const amount = entry.direction === "credit" ? entry.amountKobo : -entry.amountKobo;
+    if (date < startDate) prepaid += amount;
+    else if (date >= periodStart) paidThisPeriod += amount;
+  }
+
+  // Advance installments paid before the plan starts still cover their dates.
+  const advance = Math.floor(Math.max(0, Math.min(prepaid, account.package!.targetKobo - remaining)) / account.plan.contributionKobo);
+  const calendarPeriods = periodsLeft(today, endDate, frequency);
+  let periods = Math.min(installments - advance, calendarPeriods);
+  const currentCovered = paidThisPeriod > 0 && paidThisPeriod >= packageInstallment(remaining + paidThisPeriod, periods);
+  if (currentCovered && periods > 1 && periods === calendarPeriods) periods--;
+  const index = installments - periods;
+  const nextDue = scheduledDate({ ...account, startDate }, index)!;
+  const amountKobo = packageInstallment(remaining, periods);
+  const from = nextDue < today ? today : nextDue;
+  const rates = {
+    daily: frequency === "daily" ? amountKobo : Math.ceil(remaining / periodsLeft(from, endDate, "daily")),
+    monthly: frequency === "monthly" ? amountKobo : Math.ceil(remaining / periodsLeft(from, endDate, "monthly"))
+  };
+  return { nextDue: account.startDate ? from : null, due: !!account.startDate && nextDue <= today, overdueCount: 0, amountKobo, rates };
+}
+
+export function contributionSchedule(account: SavingsAccount, ledger: FinanceLedgerEntry[], now = new Date(), totals = savingsTotals(account, ledger)): ContributionSchedule {
+  if (account.accountStatus === "completed" || totals.remainingKobo === 0) return { nextDue: null, overdueCount: 0, due: false, amountKobo: 0 };
+  if (account.package?.schedule && totals.remainingKobo !== null) {
+    return packageContributionSchedule(account, ledger, totals.remainingKobo, lagosDate(now));
+  }
+  const amountKobo = nextContributionKobo(account.plan.contributionKobo, totals.remainingKobo);
+  if (!account.startDate) return { nextDue: null, overdueCount: 0, due: false, amountKobo };
+  const covered = Math.floor(totals.confirmedKobo / account.plan.contributionKobo); const nextDue = scheduledDate(account, covered)!;
+  const today = now.toISOString().slice(0, 10);
   let overdueCount = 0;
   // Bounded by the supported Gregorian schedule and elapsed days (not ledger events).
   for (let index = covered; index < covered + 36600; index++) {
@@ -183,7 +284,7 @@ export function contributionSchedule(account: SavingsAccount, ledger: FinanceLed
     const date = new Date(`${scheduledDate(account, index)}T00:00:00Z`); date.setUTCDate(date.getUTCDate() + account.plan.graceDays);
     if (date.toISOString().slice(0, 10) >= today) break; overdueCount++;
   }
-  return { nextDue, overdueCount, due: nextDue <= today };
+  return { nextDue, overdueCount, due: nextDue <= today, amountKobo };
 }
 export async function updateSavingsFulfillment(admin: AdminPrincipal, input: Record<string, unknown>) {
   return storageTransaction(async () => {
@@ -206,7 +307,8 @@ export function publicSavingsAccount(account: SavingsAccount) {
   // Staff reasons and actor identifiers stay in the administrative workspace.
   const { representativeId: _rep, history: _history, ...safe } = account;
   const { updatedBy: _actor, ...plan } = safe.plan;
-  return { ...safe, plan, fulfillment: { ...safe.fulfillment, updates: safe.fulfillment.updates.map(({ at, action, reason }) => ({ at, action, reason })) } };
+  const selection = safe.package?.schedule ? { ...safe.package, targetKobo: undefined } : safe.package;
+  return { ...safe, package: selection, plan, fulfillment: { ...safe.fulfillment, updates: safe.fulfillment.updates.map(({ at, action, reason }) => ({ at, action, reason })) } };
 }
 export async function clientSavingsView(clientId: string, service: SavingsService) {
   return storageTransaction(async () => {
@@ -216,10 +318,20 @@ export async function clientSavingsView(clientId: string, service: SavingsServic
     const { clientCashHistory, cashEnabled } = await import("@/lib/cash");
     const claims = await clientCashHistory(clientId);
     const withdrawals = (await operations()).filter((item) => item.kind === "savings-withdrawal" && item.clientId === clientId);
-    const accounts = await Promise.all((await savingsAccounts()).filter((item) => item.clientId === clientId && item.service === service).map(async (account) => ({ account: publicSavingsAccount(account),
-      claims: claims.filter(c=>c.accountId===account.id),
-      statement: ledger.filter(e=>e.clientId===clientId && e.accountId===account.id).map(({id,reference,channel,amountKobo,direction,kind,createdAt})=>({id,reference,channel,amountKobo,direction,kind,createdAt})),
-      withdrawalEligibility: await savingsWithdrawalEligibility(account), totals: savingsTotals(account, ledger), schedule: contributionSchedule(account, ledger), payments: payments.filter((item) => item.accountId === account.id && item.clientId === clientId).map(({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds }) => ({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds: refunds?.map(({ amountKobo, status }) => ({ amountKobo, status })) || [] })), withdrawals: withdrawals.filter((item) => item.withdrawalId === account.id).map(({ id, state, amountKobo, reference, createdAt, updatedAt }) => ({ id, state, amountKobo, reference, createdAt, updatedAt })) })));
+    const now = new Date();
+    const accounts = await Promise.all((await savingsAccounts()).filter((item) => item.clientId === clientId && item.service === service).map(async (account) => {
+      const totals = savingsTotals(account, ledger);
+      const schedule = contributionSchedule(account, ledger, now, totals);
+      return {
+        account: publicSavingsAccount(account), funded: totals.remainingKobo === 0,
+        totals: account.package?.schedule ? { ...totals, targetKobo: null, remainingKobo: null } : totals,
+        schedule, claims: claims.filter(c=>c.accountId===account.id), packageClosed: packageClosed(account, now),
+        statement: ledger.filter(e=>e.clientId===clientId && e.accountId===account.id).map(({id,reference,channel,amountKobo,direction,kind,createdAt})=>({id,reference,channel,amountKobo,direction,kind,createdAt})),
+        withdrawalEligibility: await savingsWithdrawalEligibility(account),
+        payments: payments.filter((item) => item.accountId === account.id && item.clientId === clientId).map(({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds }) => ({ reference, amountKobo, status, exception, createdAt, paidAt, providerMode, refunds: refunds?.map(({ amountKobo, status }) => ({ amountKobo, status })) || [] })),
+        withdrawals: withdrawals.filter((item) => item.withdrawalId === account.id).map(({ id, state, amountKobo, reference, createdAt, updatedAt }) => ({ id, state, amountKobo, reference, createdAt, updatedAt }))
+      };
+    }));
     const options = await availableSavingsOptions(service);
     const safePlan = ({ updatedBy: _actor, ...plan }: SavingsPlanConfig) => plan;
     const safeOptions = { plans: options.plans.map((item) => ({ ...item, plan: safePlan(item.plan) })), offers: options.offers.map((item) => { const { updatedBy: _actor, ...offer } = item.offer; return { ...item, offer, plans: item.plans.map(safePlan) }; }) };

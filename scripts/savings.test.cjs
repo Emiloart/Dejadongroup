@@ -10,6 +10,149 @@ const savings = require('../src/lib/savings-store.ts');
 const payments = require('../src/lib/savings-payments.ts');
 const finance = require('../src/lib/finance-store.ts');
 const { permissions } = require('../src/lib/admin-permissions.ts');
+const { brochureProducts, brochurePackage, startMonths, packageSchedule, lagosDate, packageRates, packageInstallment } = require('../src/lib/food-packages.ts');
+const { foodPackageOffer } = require('../src/lib/food-package-offer.ts');
+const { storefrontProducts, getAdminProducts } = require('../src/lib/marketplace-store.ts');
+
+test('all 126 brochure schedules count the first day and end on the November deadline', () => {
+  assert.equal(new Set(brochureProducts.map(p => p.slug)).size, 9);
+  assert.deepEqual(brochureProducts.map(p => brochurePackage(p).contents.length), [11, 11, 11, 10, 5, 8, 1, 1, 1]);
+  for (const product of brochureProducts) {
+    const item = brochurePackage(product);
+    for (const [index, month] of startMonths.entries()) {
+      for (const frequency of ['daily', 'monthly']) {
+        const { startDate, endDate, installments, contributionKobo, targetKobo } = packageSchedule(item, month, frequency);
+        assert.equal(startDate, '2027-0' + (index + 1) + '-01');
+        assert.equal(endDate, '2027-11-30');
+        assert.equal(installments, frequency === 'daily' ? [334, 303, 275, 244, 214, 183, 153][index] : 11 - index);
+        assert.ok(Number.isSafeInteger(targetKobo) && contributionKobo > 0);
+        assert.equal(targetKobo, installments * contributionKobo);
+        assert.equal(packageRates(item, month, startDate)[frequency], contributionKobo);
+        const account = { startDate, plan: { frequency, interval: 1 }, package: { schedule: { endDate } } };
+        assert.equal(savings.scheduledDate(account, installments - 1), frequency === 'daily' ? endDate : '2027-11-01');
+        assert.equal(savings.packageClosed(account, new Date('2027-11-30T22:59:59Z')), false);
+        assert.equal(savings.packageClosed(account, new Date('2027-11-30T23:00:00Z')), true);
+      }
+    }
+  }
+  assert.equal(lagosDate(new Date('2026-12-31T23:00:00Z')), '2027-01-01');
+  const first = brochurePackage(brochureProducts[0]);
+  assert.equal(packageSchedule(first, 'January', 'daily').targetKobo, 50100000);
+  assert.equal(packageSchedule(first, 'January', 'monthly').targetKobo, 49060000);
+  assert.equal(packageSchedule(brochurePackage(brochureProducts.at(-1)), 'July', 'monthly').targetKobo, 8900000);
+});
+
+test('late starts, partial receipts, extra payments and reversals adjust the remaining brochure installments', () => {
+  const item = brochurePackage(brochureProducts.find(p => p.name === 'Dike'));
+  function account(frequency) {
+    const { contributionKobo, targetKobo, ...schedule } = packageSchedule(item, 'July', frequency);
+    return { id: 'package', clientId: 'owner', startDate: schedule.startDate, accountStatus: 'active',
+      plan: { frequency, contributionKobo, interval: 1 }, package: { schedule, targetKobo } };
+  }
+  const monthly = account('monthly');
+  const daily = account('daily');
+  const receipt = (amountKobo, date, direction = 'credit') => ({
+    amountKobo, direction, createdAt: date + 'T09:00:00Z', accountId: monthly.id, clientId: monthly.clientId
+  });
+  const schedule = (day, ledger = [], plan = monthly) => savings.contributionSchedule(plan, ledger, new Date(day + 'T10:00:00Z'));
+  assert.equal(schedule('2027-07-01').amountKobo, 4915000);
+  assert.equal(schedule('2027-08-05').amountKobo, 6143750);
+  assert.equal(schedule('2027-08-05').nextDue, '2027-08-05');
+  assert.equal(schedule('2027-08-05').amountKobo, packageRates(item, 'July', '2027-08-05').monthly);
+  const early = [receipt(4915000, '2027-06-10')];
+  assert.equal(schedule('2027-06-10', early).nextDue, '2027-08-01');
+  assert.equal(schedule('2027-07-05', early).amountKobo, 4915000);
+  const payment = [receipt(6143750, '2027-08-05')];
+  assert.equal(schedule('2027-08-05', payment).nextDue, '2027-09-01');
+  assert.equal(schedule('2027-08-05', payment).amountKobo, 6143750);
+  assert.equal(schedule('2027-08-06', [...payment, receipt(300000, '2027-08-06')]).amountKobo, 6043750);
+  assert.equal(schedule('2027-09-01', [...payment, receipt(6143750, '2027-09-01', 'debit')]).amountKobo, 8191667);
+  assert.equal(schedule('2027-08-05', [receipt(100000, '2027-08-02')]).amountKobo, 6118750);
+  assert.equal(schedule('2027-11-30').amountKobo, monthly.package.targetKobo);
+  assert.equal(schedule('2027-12-01').amountKobo, 0);
+  assert.equal(schedule('2027-07-02', [], daily).amountKobo, Math.ceil(25245000 / 152));
+  const paidDaily = [receipt(165000, '2027-07-01')];
+  assert.equal(schedule('2027-07-01', paidDaily, daily).nextDue, '2027-07-02');
+  assert.equal(schedule('2027-07-02', paidDaily, daily).amountKobo, 165000);
+  assert.equal(schedule('2027-07-03', paidDaily, daily).amountKobo, Math.ceil(25080000 / 151));
+  assert.equal(packageInstallment(9999, 3), 9999);
+  assert.equal(packageInstallment(10000, 3), 5000);
+  assert.equal(packageInstallment(1000, 2), 1000);
+  for (const [plan, days] of [[monthly, ['09-01', '10-01', '11-01']], [daily, ['11-28', '11-29', '11-30']]]) {
+    const ledger = [receipt(123456, '2027-07-01')];
+    for (const day of days) {
+      const date = '2027-' + day;
+      const { amountKobo, rates } = schedule(date, ledger, plan);
+      assert.equal(rates[plan.plan.frequency], amountKobo);
+      ledger.push(receipt(amountKobo, date));
+    }
+    assert.equal(savings.savingsTotals(plan, ledger).confirmedKobo, plan.package.targetKobo);
+    assert.equal(schedule('2027-11-30', ledger, plan).amountKobo, 0);
+  }
+});
+
+test('legacy catalogues preserve staff edits and accepted terms while checkout recalculates a late payment', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-01T10:00:00Z') });
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'dejadon-food-catalogue-'));
+  const previous = { ...process.env };
+  process.env.DEJADON_DATA_DIR = directory;
+  try {
+    const placeholder = { slug: 'food-packages', category: 'food-packages', name: 'Food Packages', summary: 'Ask our team about current package options and contents.' };
+    const [packageItem, archived, draft, unavailable] = brochureProducts;
+    const save = (changes) => storage.writeDocument('products.json', { version: 1, products: [
+      placeholder, { ...packageItem, ...changes }, { ...archived, status: 'archived' },
+      { ...draft, status: 'draft' }, { ...unavailable, availability: 'out-of-stock' }
+    ] });
+    await save({});
+    assert.equal((await getAdminProducts()).length, 10);
+    assert.equal((await storefrontProducts()).length, 7);
+    const selection = { action: 'add-package', slug: packageItem.slug, frequency: 'daily', month: 'January', agree: true };
+    for (const item of [placeholder, archived, draft, unavailable]) {
+      assert.equal(await foodPackageOffer({ ...selection, slug: item.slug }), null);
+    }
+    const client = await clients.saveClientRecord({ fullName: 'Food fixture', email: 'daily@example.test', verified: true });
+    const { token } = await clients.issueClientToken(client.id);
+    await clients.activateClient({ token, email: client.email, password: 'test-daily-password' });
+    const { fingerprint } = await foodPackageOffer(selection);
+    const enroll = (key) => savings.requestSavingsEnrollment(client.id, 'food_package_savings', { ...selection, fingerprint: key });
+    await save({ name: 'Updated package name' });
+    await assert.rejects(enroll(fingerprint), /changed/);
+    assert.ok(!(await services.serviceAssignments(client.id)).some(row => row.service === 'food_package_savings'));
+    const activeOffer = await foodPackageOffer(selection);
+    const account = await enroll(activeOffer.fingerprint);
+    await save({ status: 'archived' });
+    assert.equal(await foodPackageOffer(selection), null);
+    assert.equal(account.package.targetKobo, 50100000);
+    assert.equal(account.plan.contributionKobo, 150000);
+    assert.equal((await savings.ownSavingsAccount(client.id, account.id)).package.name, 'Updated package name');
+    assert.deepEqual((await savings.savingsConfiguration()).plans, []);
+    await assert.rejects(savings.saveSavingsPlan(owner, planInput('food_package_savings', { id: account.plan.id })), /not found/);
+    for (const action of ['review', 'approve', 'activate']) {
+      await savings.changeSavingsEnrollment(owner, { action, accountId: account.id, reason: 'Accepted test agreement' });
+    }
+    const active = await savings.ownSavingsAccount(client.id, account.id);
+    assert.equal(active.startDate, '2027-01-01');
+    t.mock.timers.tick(86400000);
+    const recalculated = savings.contributionSchedule(active, []);
+    assert.equal(recalculated.amountKobo, Math.ceil(50100000 / 333));
+    assert.equal(recalculated.nextDue, '2027-01-02');
+    assert.equal((await savings.clientSavingsView(client.id, 'food_package_savings')).testPaymentsAvailable, false);
+    Object.assign(process.env, { PAYSTACK_SECRET_KEY: 'sk_test_package', APP_BASE_URL: 'https://example.test', SAVINGS_PAYMENTS_MODE: 'test' });
+    const gateway = t.mock.method(global, 'fetch', async (url, init) => {
+      assert.equal(new URL(url).pathname, '/transaction/initialize');
+      const { amount, reference } = JSON.parse(init.body);
+      assert.equal(amount, Math.ceil(50100000 / 333));
+      return Response.json({ status: true, data: { reference, authorization_url: 'https://checkout.paystack.com/' + reference } });
+    });
+    await assert.rejects(payments.initiateSavingsPayment(client.id, active.id, active.plan.contributionKobo), /contribution has changed/);
+    assert.equal(gateway.mock.callCount(), 0);
+    await payments.initiateSavingsPayment(client.id, active.id, recalculated.amountKobo);
+    assert.equal(gateway.mock.callCount(), 1);
+  } finally {
+    process.env = previous;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 const owner = { id: 'owner-fixture', name: 'Owner', roles: ['super_admin'], permissions: [...permissions], scope: { clients: 'all', partners: 'all' } };
 const planInput = (service = 'flexisave', overrides = {}) => ({ name: 'Approved fixture terms', service, status: 'published', contribution: '100.01', target: '', frequency: 'monthly', interval: 1, graceDays: 2, terms: 'Fixture terms only; no real savings product.', consentText: 'I accept the fixture terms.', requirePhone: false, withdrawalsAllowed: true, withdrawalHoldDays: 0, minimumBalance: '0', withdrawalRequiresTarget: false, ...overrides });
 
