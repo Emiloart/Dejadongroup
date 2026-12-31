@@ -51,6 +51,9 @@ test(
     app = new pg.Client({ connectionString: db.url });
     await app.connect();
     try {
+      const health = await h.request("/api/health");
+      assert.deepEqual(await h.json(health), { ok: true });
+      assert.equal(health.headers.get("cache-control"), "no-store");
       assert.equal((await h.request("/api/internal/ready")).status, 200);
       const owner = await h.adminSession();
       const call = async (route, cookie, body, status = 200, method = body ? "POST" : "GET") =>
@@ -251,8 +254,34 @@ test(
         { tierId: tier.id, fingerprint: quote.fingerprint },
         201,
       );
+      const charge = { event: "charge.success", data: { reference: payment.reference } };
+      const eventHistory = async () => (await app.query(
+        "SELECT attempts, processed IS NOT NULL AS processed FROM provider_events WHERE reference=$1",
+        [payment.reference],
+      )).rows;
+      const webhook = await h.request("/api/paystack/webhook", {
+        method: "POST", body: charge, headers: { "x-paystack-signature": "0".repeat(128) },
+      });
+      assert.equal(webhook.status, 401);
+      assert.deepEqual(await eventHistory(), []);
+      // A valid signature alone must not grant membership for a pending transaction.
+      await h.json(await h.webhook(charge));
+      assert.equal((await call("/api/partner/session", partner)).active, false);
       h.pay(payment.reference);
-      await h.json(await h.webhook({ event: "charge.success", data: { reference: payment.reference } }));
+      const reconcile = "/api/internal/partner-payments/reconcile";
+      assert.equal((await h.request(reconcile, { method: "POST" })).status, 401);
+      const summary = await h.json(await h.request(reconcile, {
+        method: "POST", headers: { Authorization: "Bearer " + h.reconcileSecret },
+      }));
+      assert.equal(summary.checked, 1);
+      assert.equal(summary.failed, 0);
+      assert.equal(summary.savings.errors, 0);
+      await Promise.all([h.webhook(charge), h.webhook(charge)].map(async response => h.json(await response)));
+      assert.deepEqual(await eventHistory(), [{ attempts: 3, processed: true }]);
+      assert.deepEqual((await app.query(
+        'SELECT status, "receivedKobo"="amountKobo" AS exact, "entitledAt" IS NOT NULL AS granted FROM partner_payments WHERE reference=$1',
+        [payment.reference],
+      )).rows, [{ status: "paid", exact: true, granted: true }]);
       assert.equal((await call("/api/partner/session", partner)).active, true);
       const { ticket } = await call(
         "/api/support/client",
