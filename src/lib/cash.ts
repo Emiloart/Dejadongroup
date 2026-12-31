@@ -6,7 +6,7 @@ import { AdminError } from "@/lib/admin-store";
 import { can, inScope, type AdminPrincipal, type Permission } from "@/lib/admin-permissions";
 import { hasDatabase, sql, transaction } from "@/lib/database";
 import { kobo } from "@/lib/finance-store";
-import { ownSavingsAccount, savingsTotals } from "@/lib/savings-store";
+import { ownSavingsAccount, packageClosed, savingsTotals } from "@/lib/savings-store";
 import type { FinanceLedgerEntry, SavingsService } from "@/lib/savings-types";
 import { postLedgerEntry, ledgerFor } from "@/lib/ledger";
 
@@ -159,13 +159,14 @@ async function claim(admin: AdminPrincipal, input: Input) {
     key = identifier(input.key);
   const amount = kobo(input.amount);
   if (!amount) fail("Enter the amount claimed.");
-  await eligible(admin, clientId, accountId);
+  const account = await eligible(admin, clientId, accountId);
   const previous = (await sql().query('SELECT * FROM cash_claims WHERE "requestKey"=$1', [key])).rows[0];
   if (previous) {
     if (previous.claimantId !== admin.id || previous.accountId !== accountId || Number(previous.claimedKobo) !== amount)
       fail("Submission conflicts with an existing claim.");
     return previous.id as string;
   }
+  if (packageClosed(account)) fail("This package's contribution period has ended.");
   const id = "CL-" + randomUUID();
   await sql().query(
     'INSERT INTO cash_claims(id,"clientId","accountId","claimantId","claimedKobo","requestKey") VALUES($1,$2,$3,$4,$5,$6)',

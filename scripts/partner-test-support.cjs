@@ -3,7 +3,7 @@ const { spawn } = require("node:child_process"); const { randomBytes, createHmac
 const { mkdtemp, rm } = require("node:fs/promises"); const { createServer } = require("node:http");
 const os = require("node:os"); const path = require("node:path");
 
-async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "", onEnquiry } = {}) {
+async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "", onEnquiry, foodPackageClock = false } = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "dejadon-partner-http-"));
   const inbox = new Map(); const transactions = new Map(); const refunds = new Map(); let nextId = 1; let refundPosts = 0;
   const gatewaySecret = `sk_test_${randomBytes(24).toString("hex")}`; const reconcileSecret = randomBytes(32).toString("hex");
@@ -42,7 +42,8 @@ async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "",
   const origin = `http://127.0.0.1:${port}`; let server; let output = ""; let address = 0;
   async function start() {
     output = "";
-    server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+    const clock = foodPackageClock ? ["--require", "./scripts/food-package-test-clock.cjs"] : [];
+    server = spawn(process.execPath, [...clock, "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
       env: { ...process.env, DATABASE_URL:databaseUrl, DEJADON_ENV:"test", RATE_LIMIT_KEY:reconcileSecret,
         SAVINGS_CASH_MODE:databaseUrl?"test":"disabled", SAVINGS_BANK_TRANSFER:databaseUrl?"test":"disabled",
         OBJECT_ENDPOINT:"", DEJADON_DATA_DIR: directory, ADMIN_EMAIL: staff.email, ADMIN_PASSWORD: staff.password, SUPER_ADMIN_EMAIL: owner.email, SUPER_ADMIN_PASSWORD: owner.password,

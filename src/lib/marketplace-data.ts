@@ -1,3 +1,5 @@
+import { brochurePackage, brochureProducts, packageMoney } from "@/lib/food-packages";
+
 export const marketplaceCategories = [
   { slug: "fish", name: "Fish products" },
   { slug: "food-packages", name: "Food packages" },
@@ -23,6 +25,8 @@ export type MarketplaceProduct = {
 };
 
 export function formatProductPrice(product: MarketplaceProduct) {
+  const item = brochurePackage(product);
+  if (item) return `From ${packageMoney(item.rates[0][0] * 100)}/day`;
   return typeof product.price === "number"
     ? new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 2 }).format(product.price)
     : "Price on enquiry";
@@ -32,11 +36,19 @@ export const marketplaceProducts: MarketplaceProduct[] = [
   { slug: "fish-heads", name: "Fish Heads", category: "fish", summary: "Ask our team about current cuts, quantities and availability." },
   { slug: "cutlets", name: "Cutlets", category: "fish", summary: "Ask our team about current cuts, quantities and availability." },
   { slug: "fish-tail", name: "Fish Tail", category: "fish", summary: "Ask our team about current cuts, quantities and availability." },
-  { slug: "food-packages", name: "Food Packages", category: "food-packages", summary: "Ask our team about current package options and contents." }
+  ...brochureProducts
 ];
 
 export function getMarketplaceProduct(slug: string) {
   return marketplaceProducts.find((product) => product.slug === slug);
+}
+
+// An old, untouched catalogue can still contain the original enquiry card.
+// Keep it in storage for existing links to staff-managed offers.
+export function isFoodPlaceholder(product: MarketplaceProduct) {
+  return product.slug === "food-packages" && product.category === "food-packages" && product.name === "Food Packages"
+    && product.summary === "Ask our team about current package options and contents."
+    && !product.description && !product.image && product.price == null && !product.unit && product.availability === "on-request";
 }
 
 export function getMarketplaceCategoryName(slug: MarketplaceCategory) {

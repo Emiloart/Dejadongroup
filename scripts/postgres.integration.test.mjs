@@ -5,6 +5,7 @@ import { test } from "node:test";
 import pg from "pg";
 import initialize from "./db-init.cjs";
 import support from "./partner-test-support.cjs";
+import { checkMarketplaceEnrollment } from "./food-package-flow.mjs";
 
 async function isolated() {
   const local = async () => JSON.parse(await readFile(".data/local-postgres/credentials.json", "utf8"));
@@ -46,7 +47,7 @@ test(
       await app?.end();
       await db.close();
     });
-    h = await support.startPartnerHarness({ savingsPaymentsMode: "test", databaseUrl: db.url });
+    h = await support.startPartnerHarness({ savingsPaymentsMode: "test", databaseUrl: db.url, foodPackageClock: true });
     app = new pg.Client({ connectionString: db.url });
     await app.connect();
     try {
@@ -201,6 +202,7 @@ test(
         await (await import("./mobile-check.mjs")).check(h, {
           owner, rep: fieldOnly, cashier, finance, clientId, accountId, user,
         });
+      await checkMarketplaceEnrollment(h, owner, user, clientId);
       if (process.env.COLLECTIONS_ONLY === "1") return;
       const subscriptions = await Promise.all(
         Array.from({ length: 12 }, () =>

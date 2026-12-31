@@ -6,15 +6,15 @@ import { readCollection, updateCollection, storageTransaction } from "@/lib/site
 import { savingsCheckout } from "@/lib/savings-channels";
 import { paystack } from "@/lib/partner-services";
 import { requireClientService } from "@/lib/client-services";
-import { ownSavingsAccount, savingsTotals } from "@/lib/savings-store";
-import { minimumCheckoutKobo, nextContributionKobo, servicePaths, type FinanceLedgerEntry, type SavingsPayment } from "@/lib/savings-types";
+import { contributionSchedule, ownSavingsAccount, packageClosed, savingsTotals } from "@/lib/savings-store";
+import { minimumCheckoutKobo, servicePaths, type FinanceLedgerEntry, type SavingsPayment } from "@/lib/savings-types";
 import type { ClientDetails } from "@/lib/client-types";
 
 export const isSavingsReference = (reference: string) => /^DJ-SAVE-[a-f0-9-]{36}$/.test(reference);
 function requireTestProvider() {
   if (!process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_")) throw new AdminError("Savings collection is unavailable. Live payments require an approved custody arrangement and final terms; only an explicitly configured test environment is supported.", 503);
 }
-export async function initiateSavingsPayment(clientId: string, accountId: string) {
+export async function initiateSavingsPayment(clientId: string, accountId: string, displayedKobo?: unknown) {
   const checkoutConfig = savingsCheckout();
   if (!checkoutConfig) throw new AdminError("Test checkout is unavailable. Check the payment configuration.", 503);
   const { origin: base, channel } = checkoutConfig;
@@ -22,9 +22,13 @@ export async function initiateSavingsPayment(clientId: string, accountId: string
     const account = await ownSavingsAccount(clientId, accountId);
     const client = (await readCollection<ClientDetails>("clients")).find((item) => item.id === clientId);
     if (!client?.verified || !client.activatedAt || client.accessStatus && client.accessStatus !== "active" || account.accountStatus !== "active") throw new AdminError("An active, approved account is required.", 409);
-    const totals = savingsTotals(account, await ledgerFor({accountId}));
-    const amountKobo = nextContributionKobo(account.plan.contributionKobo, totals.remainingKobo);
+    const now = new Date();
+    if (packageClosed(account, now)) throw new AdminError("This package's contribution period has ended.", 409);
+    const { amountKobo } = contributionSchedule(account, await ledgerFor({accountId}), now);
     if (!amountKobo) throw new AdminError("This plan's target has already been reached.", 409);
+    if (account.package?.schedule && displayedKobo !== amountKobo) {
+      throw new AdminError("Your contribution has changed. Review the new amount before paying.", 409);
+    }
     if (amountKobo < minimumCheckoutKobo) throw new AdminError("This installment is below Paystack's NGN minimum. Contact the team to review the plan.", 409);
     return updateCollection<SavingsPayment, SavingsPayment>("finance-payments", async (items) => {
       if (items.some((item) => item.accountId === accountId && (item.status === "pending" || item.status === "exception"))) throw new AdminError("Check the existing payment before starting another contribution.", 409);

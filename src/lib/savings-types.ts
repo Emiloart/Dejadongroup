@@ -13,7 +13,7 @@ export type SavingsPlanConfig = {
   contributionKobo: number; frequency: "daily" | "weekly" | "monthly"; interval: number; graceDays: number;
   targetKobo: number | null; terms: string; consentText: string; requirePhone: boolean;
   withdrawalsAllowed: boolean; withdrawalHoldDays: number; minimumBalanceKobo: number; withdrawalRequiresTarget: boolean;
-  createdAt: string; updatedAt: string; updatedBy: string;
+  createdAt: string; updatedAt: string; updatedBy: string | null;
 };
 export type FoodSavingsOffer = {
   id: string; productSlug: string; contents: string; targetKobo: number; planIds: string[]; fulfillmentTerms: string;
@@ -21,6 +21,7 @@ export type FoodSavingsOffer = {
   status: "draft" | "published" | "withdrawn"; version: number; createdAt: string; updatedAt: string; updatedBy: string;
 };
 export type PackageSnapshot = {
+  schedule?: { startDate: string; endDate: string; installments: number };
   offerId: string; offerVersion: number; productSlug: string; name: string; description: string; image: string | null; imageAlt: string;
   contents: string; targetKobo: number; fulfillmentTerms: string; fulfillmentStages: FoodSavingsOffer["fulfillmentStages"];
 };
@@ -34,6 +35,9 @@ export type SavingsAccount = {
   fulfillment: { stageId: string | null; complete: boolean; updates: RecordEvent[] };
   createdAt: string; updatedAt: string; history: RecordEvent[];
 };
+export function openSavingsAccount(account: Pick<SavingsAccount, "accountStatus" | "enrollmentStatus">) {
+  return account.accountStatus !== "completed" && !["rejected", "cancelled"].includes(account.enrollmentStatus);
+}
 export type SavingsPayment = {
   id: string; reference: string; clientId: string; accountId: string; amountKobo: number; currency: "NGN"; providerMode: "test";
   channel?: "bank_transfer" | "paystack"; payerEmail: string; transactionId: string | null; checkoutUrl: string | null;

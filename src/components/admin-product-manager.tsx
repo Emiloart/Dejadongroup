@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Check, ImagePlus, Loader2, Package, Pencil, Plus, Search, Upload, X } from "lucide-react";
 import { formatProductPrice, getMarketplaceCategoryName, marketplaceCategories, type MarketplaceProduct } from "@/lib/marketplace-data";
+import { brochurePackage } from "@/lib/food-packages";
 
 type ProductForm = {
   name: string;
@@ -64,6 +65,7 @@ export function AdminProductManager({ initialProducts, canManage, canPublish }: 
   const [filter, setFilter] = useState<Filter>("all");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<MarketplaceProduct | null>(null);
+  const brochure = editing && brochurePackage(editing);
   const [form, setForm] = useState<ProductForm>(() => toForm());
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -229,7 +231,7 @@ export function AdminProductManager({ initialProducts, canManage, canPublish }: 
                   </div>
                   <div className="mt-5">
                     <label htmlFor="product-category" className="text-sm font-semibold">Category</label>
-                    <select id="product-category" name="category" value={form.category} onChange={(event) => updateField("category", event.target.value as ProductForm["category"])} className={inputClass}>
+                    <select id="product-category" name="category" disabled={!!brochure} value={form.category} onChange={(event) => updateField("category", event.target.value as ProductForm["category"])} className={inputClass}>
                       {marketplaceCategories.map((category) => <option key={category.slug} value={category.slug}>{category.name}</option>)}
                     </select>
                   </div>
@@ -248,6 +250,7 @@ export function AdminProductManager({ initialProducts, canManage, canPublish }: 
 
                 <section aria-labelledby="pricing-heading" className="rounded-card border border-ink/10 bg-white p-5 sm:p-7">
                   <h2 id="pricing-heading" className="text-2xl font-medium">Price & availability</h2>
+                  {brochure ? <p className="mt-4 text-sm leading-6">Contents and contribution rates come from the 2027 brochure. Set the package out of stock to stop new enrollments. Existing agreements are preserved.</p> :
                   <div className="mt-6 grid gap-5 sm:grid-cols-2">
                     <div>
                       <label htmlFor="product-price" className="text-sm font-semibold">Price (NGN)</label>
@@ -260,7 +263,7 @@ export function AdminProductManager({ initialProducts, canManage, canPublish }: 
                       <input id="product-unit" name="unit" value={form.unit} onChange={(event) => updateField("unit", event.target.value)} maxLength={80} className={inputClass} placeholder="e.g. kg, 5 kg pack, box" />
                       <p className="mt-2 text-xs leading-5 text-stone-500">Customers will see the price per unit.</p>
                     </div>
-                  </div>
+                  </div>}
                   <div className="mt-5">
                     <label htmlFor="product-availability" className="text-sm font-semibold">Availability</label>
                     <select id="product-availability" name="availability" value={form.availability} onChange={(event) => updateField("availability", event.target.value as ProductForm["availability"])} className={inputClass}>

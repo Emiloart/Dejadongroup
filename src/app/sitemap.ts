@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getPublishedProducts } from "@/lib/marketplace-store";
+import { storefrontProducts } from "@/lib/marketplace-store";
 import { siteUrl } from "@/lib/seo";
 
 // Read the live catalogue so publishing or archiving a product updates discovery immediately.
@@ -25,7 +25,7 @@ const publicPaths = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getPublishedProducts();
+  const products = await storefrontProducts();
   const paths = [...publicPaths, ...products.map((product) => `/marketplace/${encodeURIComponent(product.slug)}`)];
   return [...new Set(paths)].map((path) => ({ url: siteUrl(path) }));
 }

@@ -29,6 +29,13 @@ export async function POST(request: Request, { params: paramsPromise }: Context)
     if (!isSameOrigin(request)) throw new AdminError("Refresh the page and try again.", 403);
     const input = await readClientBody(request);
     const context = await storageTransaction(async () => {
+      // A confirmed brochure selection may create the first food assignment.
+      // All other operations still require an existing enabled service.
+      if (params.service === "food_package_savings" && input.action === "add-package") {
+        const client = await getCurrentClient();
+        if (!client) throw new AdminError("Sign in to your client account.", 401);
+        return { result: await requestSavingsEnrollment(client.id, params.service, input) };
+      }
       const { client, service } = await access(params.service);
       if (input.action === "enroll") return { result: await requestSavingsEnrollment(client.id, service, input) };
       const account = await ownSavingsAccount(client.id, String(input.accountId || ""));
@@ -45,6 +52,6 @@ export async function POST(request: Request, { params: paramsPromise }: Context)
       throw new AdminError("Choose a supported action.");
     });
     if ("result" in context) return json({ ok: true });
-    return json("reference" in context ? await confirmSavingsPayment(context.reference!) : await initiateSavingsPayment(context.client.id, context.account.id));
+    return json("reference" in context ? await confirmSavingsPayment(context.reference!) : await initiateSavingsPayment(context.client.id, context.account.id, input.displayedKobo));
   } catch (error) { return contentApiError(error); }
 }

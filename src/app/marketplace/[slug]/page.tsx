@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { FoodPackageDetails } from "@/components/food-package-details";
+import { brochurePackage, foodCatalogue } from "@/lib/food-packages";
 import { ButtonLink } from "@/components/button-link";
 import { PageSection } from "@/components/page-section";
 import { ProductCard } from "@/components/product-card";
@@ -9,28 +11,31 @@ import { EnquiryForm } from "@/components/enquiry-form";
 import { SectionHeader } from "@/components/section-header";
 import { SiteLayout } from "@/components/site-layout";
 import { getMarketplaceImage } from "@/lib/media-library";
-import { formatProductPrice, getMarketplaceCategoryName } from "@/lib/marketplace-data";
-import { getPublishedProduct, getPublishedProducts } from "@/lib/marketplace-store";
+import { formatProductPrice, getMarketplaceCategoryName, isFoodPlaceholder } from "@/lib/marketplace-data";
+import { getPublishedProduct, storefrontProducts } from "@/lib/marketplace-store";
 import { publicPageMetadata } from "@/lib/seo";
 import { salesWhatsapp } from "@/lib/site-data";
 import { SocialIcon } from "@/components/social-icon";
 
-type ProductPageProps = { params: Promise<{ slug: string }> };
+type ProductPageProps = { params: Promise<{ slug: string }>; searchParams: Promise<{ month?: string; frequency?: string }> };
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params: paramsPromise }: ProductPageProps): Promise<Metadata> {
-  const params = await paramsPromise;
-  const product = await getPublishedProduct(params.slug);
+async function findProduct(slug: string) {
+  const product = await getPublishedProduct(slug);
+  if (slug === "food-packages" && (!product || isFoodPlaceholder(product))) redirect(foodCatalogue);
   if (!product) notFound();
+  return product;
+}
+export async function generateMetadata({ params: paramsPromise }: ProductPageProps): Promise<Metadata> {
+  const product = await findProduct((await paramsPromise).slug);
   return publicPageMetadata(`/marketplace/${encodeURIComponent(product.slug)}`, product.name, product.summary);
 }
 
-export default async function ProductPage({ params: paramsPromise }: ProductPageProps) {
-  const params = await paramsPromise;
-  const product = await getPublishedProduct(params.slug);
-  if (!product) notFound();
-  const related = (await getPublishedProducts()).filter((item) => item.category === product.category && item.slug !== product.slug).slice(0, 3);
+export default async function ProductPage({ params: paramsPromise, searchParams }: ProductPageProps) {
+  const product = await findProduct((await paramsPromise).slug);
+  const item = brochurePackage(product);
+  const related = (await storefrontProducts()).filter((other) => other.category === product.category && other.slug !== product.slug).slice(0, 3);
   const availability = product.availability ?? "on-request";
   const availabilityLabel = availability === "in-stock" ? "In stock" : availability === "out-of-stock" ? "Out of stock" : "Available on request";
 
@@ -39,6 +44,7 @@ export default async function ProductPage({ params: paramsPromise }: ProductPage
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-5 py-9 sm:px-6 sm:py-12 lg:px-8 lg:pb-20">
         <Link href="/marketplace" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-stone-600 hover:text-orangeAction">Back to marketplace</Link>
+        {item ? <FoodPackageDetails key={product.slug} product={product} item={item} selection={await searchParams} /> :
         <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_0.9fr] lg:items-start lg:gap-14">
           <ProductMedia name={product.name} alt={product.imageAlt} src={product.image || getMarketplaceImage(product.slug)} sizes="(max-width: 1024px) 100vw, 50vw" priority />
           <div>
@@ -77,7 +83,7 @@ export default async function ProductPage({ params: paramsPromise }: ProductPage
             </div>
             <p className="mt-4 max-w-lg text-sm leading-6 text-stone-500">{availability === "out-of-stock" ? "This product is currently out of stock. Contact our team to ask when it will be available again." : "Include your quantity and location. Our team will confirm availability, the total price and delivery or collection arrangements."}</p>
           </div>
-        </div>
+        </div>}
         </div>
       </section>
       {related.length > 0 ? (
