@@ -32,7 +32,7 @@ function target(key: string, restricted: boolean) {
     throw new Error("Incomplete object configuration.");
   const client = new S3Client({
     endpoint,
-    region: "eu-frankfurt-1",
+    region: process.env.OBJECT_REGION?.trim() || "eu-frankfurt-1",
     forcePathStyle: true,
     credentials: { accessKeyId, secretAccessKey },
     requestChecksumCalculation: "WHEN_REQUIRED",

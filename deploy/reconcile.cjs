@@ -8,7 +8,8 @@ async function reconcile() {
   });
   if (!response.ok) throw new Error("Scheduler request failed with " + response.status);
   const result = await response.json();
-  if (result.errors || result.savings?.errors) throw new Error("Reconciliation requires review");
+  if (result.failed !== 0 || result.errors || result.savings?.errors !== 0)
+    throw new Error("Reconciliation requires review");
 }
 reconcile().catch((error) => {
   console.error(error.message);

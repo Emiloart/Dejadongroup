@@ -5,7 +5,18 @@ import { publicSiteOnly } from "@/lib/launch";
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path === "/api/health") return NextResponse.next();
-  if (publicSiteOnly && !path.startsWith("/api/")) {
+  if (process.env.DEJADON_ENV === "staging" && process.env.RENDER === "true") {
+    const key = process.env.STAGING_ACCESS_KEY;
+    // The gateway can't attach a staging header. The route still verifies the
+    // signature on the raw payload and checks the payment against Paystack.
+    const testWebhook = path === "/api/paystack/webhook" && request.method === "POST" &&
+      process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_");
+    if (!key || key.length < 32 || (!testWebhook && request.headers.get("x-dejadon-staging") !== key)) {
+      return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+  if (publicSiteOnly && !path.startsWith("/api/") &&
+    /^\/(admin(?:-activate)?|login|dashboard|partner-programme\/payment)(?:\/|$)/.test(path)) {
     return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   if (!path.startsWith("/api/")) return NextResponse.next();
@@ -26,5 +37,5 @@ export function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 export const config = {
-  matcher: ["/api/:path*", "/login", "/admin/:path*", "/admin-activate", "/dashboard/:path*", "/partner-programme/payment"],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

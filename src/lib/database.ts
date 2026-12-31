@@ -16,6 +16,9 @@ export function database() {
   if (!hasDatabase()) throw new Error("PostgreSQL is unavailable on this deployment.");
   if (!state.pool) {
     const url = new URL(process.env.DATABASE_URL!);
+    if (process.env.DEJADON_ENV === "staging" && process.env.PAYSTACK_SECRET_KEY &&
+        !process.env.PAYSTACK_SECRET_KEY.startsWith("sk_test_"))
+      throw new Error("Staging requires test-only payment credentials.");
     if (
       process.env.DEJADON_ENV === "production" &&
       (process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_") ||
@@ -28,8 +31,8 @@ export function database() {
       throw new Error("Configure database TLS through DATABASE_CA, not URL parameters.");
     state.pool = new Pool({
       connectionString: url.href,
-      max: 12,
-      connectionTimeoutMillis: 5000,
+      max: process.env.RENDER === "true" ? 5 : 12,
+      connectionTimeoutMillis: process.env.RENDER === "true" ? 15000 : 5000,
       idleTimeoutMillis: 15000,
       ssl: local ? undefined : { rejectUnauthorized: true, ca: process.env.DATABASE_CA?.replace(/\\n/g, "\n") },
     });
