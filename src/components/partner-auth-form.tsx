@@ -12,7 +12,7 @@ import { PartnerPaymentList } from "@/components/partner-payment-list";
 import { PartnerField, partnerRequest } from "@/components/partner-form-fields";
 import type { PartnerView } from "@/lib/partner-types";
 
-export function PartnerAuthForm({ initialMode = "signin", nextPath, referral, onSuccess }: { initialMode?: "signin" | "signup"; nextPath?: string; referral?: string; onSuccess?: () => void }) {
+export function PartnerAuthForm({ registrationPaused, initialMode = "signin", nextPath, referral, onSuccess }: { registrationPaused?: boolean; initialMode?: "signin" | "signup"; nextPath?: string; referral?: string; onSuccess?: () => void }) {
   const router = useRouter(); const [mode, setMode] = useState(initialMode); const [view, setView] = useState<PartnerView | null>(null);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState("");
   async function load() {
@@ -73,7 +73,7 @@ export function PartnerAuthForm({ initialMode = "signin", nextPath, referral, on
       return <li key={label} aria-current={current ? "step" : undefined} className={`flex items-start gap-2 border-t-2 pt-3 ${completed || current ? "border-agriculture" : "border-stone-200"}`}><span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${completed || current ? "bg-agriculture text-white" : "bg-stone-100 text-stone-500"}`}>{completed ? <Check aria-hidden="true" className="h-3.5 w-3.5" /> : index + 1}</span><span className={`text-xs leading-6 ${current ? "font-semibold text-ink" : completed ? "text-agriculture" : "text-stone-500"}`}>{label}</span></li>;
     })}</ol> : null}
     <FormFeedback error={error} notice={notice} />
-    {!view ? <form onSubmit={submit} className="mt-4"><fieldset key={mode} disabled={busy} className="min-w-0 space-y-5"><legend className="sr-only">{mode === "signup" ? "Partner registration" : "Partner sign in"}</legend>
+    {!view ? <form onSubmit={submit} className="mt-4"><fieldset key={mode} disabled={busy || (mode === "signup" && registrationPaused)} className="min-w-0 space-y-5"><legend className="sr-only">{mode === "signup" ? "Partner registration" : "Partner sign in"}</legend>
       <div><h2 className="text-2xl sm:text-3xl">{mode === "signup" ? "Create your partner account" : "Sign in to your partner account"}</h2><p className="mt-2 text-sm leading-6 text-stone-600">{mode === "signup" ? "Create your account and verify your email before adding personal details, choosing a tier and completing payment." : "Use your email and password to sign in or finish registration."}</p></div>
       {mode === "signup" ? <PartnerField label="Full name"><input name="fullName" required minLength={2} maxLength={120} autoComplete="name" placeholder="Your full name" className={authInputClass} /></PartnerField> : null}
       <PartnerField label="Email address"><input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" className={authInputClass} /></PartnerField>

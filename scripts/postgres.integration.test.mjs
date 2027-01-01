@@ -36,6 +36,51 @@ async function isolated() {
   }
 }
 
+test("Public partner build isolates accounts and reconciles the Basic checkout", {
+  skip: process.env.NEXT_PUBLIC_PARTNER_PORTAL !== "true"
+}, async t => {
+  const db = await isolated();
+  let h;
+  const app = new pg.Client({ connectionString: db.url });
+  t.after(async () => { await h?.close(); await app.end(); await db.close(); });
+  await app.connect();
+  await app.query(`INSERT INTO partner_tiers (id,name,description,rank,"feeKobo",currency,active,benefits,"createdAt","updatedAt")
+    VALUES ('basic','Basic','Registration',1,20000,'NGN',true,'[]',now(),now())`);
+  h = await support.startPartnerHarness({ databaseUrl: db.url, publicPortal: true });
+  const creds = { fullName: "Local Test", email: "portal@example.test", password: randomUUID() };
+  const call = async (action, cookie, body, method = "POST", status = 200) =>
+    h.json(await h.request("/api/partner/" + action, { method, cookie, body }), status);
+  assert.equal((await h.request("/api/partner/session", { headers: { "x-dejadon-portal": "wrong" }})).status, 503);
+  assert.equal((await h.request("/api/admin/clients")).status, 503);
+  assert.equal((await h.request("/api/client/register", { method: "POST" })).status, 503);
+  assert.equal((await h.request("/login")).status, 200);
+  const signup = await h.request("/api/partner/register", { method: "POST", body: creds });
+  assert.equal((await h.json(signup, 201)).verificationSent, true);
+  let cookie = h.cookie(signup);
+  await call("verify", cookie, { code: h.inbox.get(creds.email) });
+  await call("session", cookie, undefined, "DELETE");
+  const login = await h.request("/api/partner/session", { method: "POST", body: creds });
+  await h.json(login);
+  cookie = h.cookie(login);
+  await call("profile", cookie, { phone: "08010000000", accountNumber: "0000000001",
+    location: "Test", dob: "1990-01-01", occupation: "Fixture", nationality: "Test" }, "PUT");
+  const { quote } = await call("quote", cookie, { tierId: "basic" });
+  assert.equal(quote.amountKobo, 20000);
+  const { payment } = await call("checkout", cookie, { tierId: "basic", fingerprint: quote.fingerprint }, "POST", 201);
+  const event = { event: "charge.success", data: { reference: payment.reference } };
+  assert.equal((await h.request("/api/paystack/webhook", { method: "POST", body: event })).status, 401);
+  await h.json(await h.webhook({event:"charge.success", data:{reference:"DJ-PAY-unrelated"}}));
+  assert.equal((await app.query("SELECT * FROM provider_events")).rowCount, 0);
+  h.pay(payment.reference);
+  await Promise.all([h.webhook(event), h.webhook(event)].map(async resp => h.json(await resp)));
+  const account = await call("session", cookie, undefined, "GET");
+  assert.equal(account.active, true);
+  assert.equal(account.payments.length, 1);
+  assert.equal((await app.query("SELECT * FROM provider_events WHERE processed IS NOT NULL")).rowCount, 1);
+  assert.equal((await h.request("/dashboard/partner", {cookie})).status, 200);
+  assert.equal((await h.request("/dashboard/partner/profile", {cookie})).status, 200);
+});
+
 test(
   "Fresh PostgreSQL database, staff access, cash controls and verified transfer replay",
   { timeout: 180000 },

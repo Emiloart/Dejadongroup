@@ -5,11 +5,28 @@ import { getPublicPartnerTiers, getPartnerQuote, registerPartner, resendPartnerO
 import { cancelPartnerCheckout, createPartnerCheckout, verifyOwnPartnerPayment } from "@/lib/partner-payments";
 import { textField } from "@/lib/partner-validation";
 
+import { withPartnerData } from "@/lib/database";
+import { publicSiteOnly } from "@/lib/launch";
+import { portalPaymentsEnabled, trustedPartnerRequest } from "@/lib/partner-portal";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ action: string }> };
 
-export async function GET(_request: Request, { params: paramsPromise }: Context) {
+function partnerRoute(handler: (request: Request, context: Context) => Promise<Response>) {
+  return async (request: Request, context: Context) => {
+    if (publicSiteOnly && !trustedPartnerRequest(request))
+      return partnerJson({ error: "Not found." }, 404);
+    return withPartnerData(() => handler(request, context));
+  };
+}
+
+export const GET = partnerRoute(get);
+export const POST = partnerRoute(post);
+export const PUT = partnerRoute(put);
+export const DELETE = partnerRoute(remove);
+
+async function get(_request: Request, { params: paramsPromise }: Context) {
   const params = await paramsPromise;
   try {
     if (params.action === "tiers") return partnerJson({ tiers: await getPublicPartnerTiers() });
@@ -23,7 +40,7 @@ export async function GET(_request: Request, { params: paramsPromise }: Context)
     return partnerJson({ error: "Not found." }, 404);
   } catch (error) { return contentApiError(error); }
 }
-export async function POST(request: Request, { params: paramsPromise }: Context) {
+async function post(request: Request, { params: paramsPromise }: Context) {
   const params = await paramsPromise;
   const action = params.action;
   if (!["register", "session", "verify", "resend", "quote", "checkout", "confirm", "cancel"].includes(action)) return partnerJson({ error: "Not found." }, 404);
@@ -40,24 +57,29 @@ export async function POST(request: Request, { params: paramsPromise }: Context)
     if (action === "verify") return partnerJson({ partner: await verifyPartnerOtp(token, input) });
     if (action === "resend") { await resendPartnerOtp(token); return partnerJson({ sent: true }); }
     if (action === "quote") return partnerJson({ quote: await getPartnerQuote(token, input) });
+    if (action === "checkout" && publicSiteOnly && !portalPaymentsEnabled())
+      return partnerJson({ error: "Live checkout is not available yet." }, 503);
     if (action === "checkout") return partnerJson({ payment: await createPartnerCheckout(token, input) }, 201);
     const reference = textField(input.reference, "payment reference", 80, true);
     if (action === "confirm") return partnerJson({ payment: await verifyOwnPartnerPayment(token, reference) });
     return partnerJson({ payment: await cancelPartnerCheckout(token, reference) });
   } catch (error) { return contentApiError(error); }
 }
-export async function PUT(request: Request, { params: paramsPromise }: Context) {
+async function put(request: Request, { params: paramsPromise }: Context) {
   const params = await paramsPromise;
   if (params.action !== "profile") return partnerJson({ error: "Not found." }, 404);
   const denied = await partnerWriteGuard(request, "profile"); if (denied) return denied;
   try {
     const token = await currentPartnerToken(); if (!token) throw new ContentError("Sign in to update your profile.", 401);
-    const result = await savePartnerProfile(token, await readPartnerBody(request, true));
+    const input = await readPartnerBody(request, true);
+    if (publicSiteOnly && input.photoDataUrl !== undefined)
+      return partnerJson({ error: "Photo uploads are unavailable." }, 503);
+    const result = await savePartnerProfile(token, input);
     const response = partnerJson({ partner: result.partner });
     return result.token ? partnerCookie(response, result.token) : response;
   } catch (error) { return contentApiError(error); }
 }
-export async function DELETE(request: Request, { params: paramsPromise }: Context) {
+async function remove(request: Request, { params: paramsPromise }: Context) {
   const params = await paramsPromise;
   if (params.action !== "session") return partnerJson({ error: "Not found." }, 404);
   const denied = await partnerWriteGuard(request, "logout", 60); if (denied) return denied;

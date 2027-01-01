@@ -1,10 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicSiteOnly } from "@/lib/launch";
+import { partnerPortalEnabled, trustedPartnerRequest } from "@/lib/partner-portal";
 
 // Preview instances must never accept submissions or call a live provider.
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path === "/api/health") return NextResponse.next();
+  if (partnerPortalEnabled()) {
+    const post = request.method === "POST";
+    if (post && process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_live_") &&
+      (path === "/api/paystack/webhook" || path === "/api/internal/partner-payments/reconcile")) {
+      // These two entry points authenticate the provider or scheduler themselves.
+      return NextResponse.next();
+    }
+    const page = /^\/(login|partner-programme\/payment|dashboard\/partner(?:\/profile)?)$/.test(path);
+    const api = /^\/api\/partner\/(register|session|verify|resend|profile|tiers|benefits|quote|checkout|confirm|cancel)$/.test(path);
+    if ((api || (page && ["GET", "HEAD"].includes(request.method))) &&
+        trustedPartnerRequest(request)) {
+      const response = NextResponse.next();
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
+    }
+  }
   if (process.env.DEJADON_ENV === "staging" && process.env.RENDER === "true") {
     const key = process.env.STAGING_ACCESS_KEY;
     // The gateway can't attach a staging header. The route still verifies the

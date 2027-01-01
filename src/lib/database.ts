@@ -1,13 +1,21 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Pool, type PoolClient } from "pg";
 import { publicSiteOnly } from "@/lib/launch";
+import { partnerPortalEnabled } from "@/lib/partner-portal";
 
-type State = { pool?: Pool; context: AsyncLocalStorage<PoolClient> };
+type State = { pool?: Pool; context: AsyncLocalStorage<PoolClient>; portal?: AsyncLocalStorage<boolean> };
 const shared = globalThis as typeof globalThis & { dejadonPostgres?: State };
 const state: State = (shared.dejadonPostgres ||= { context: new AsyncLocalStorage<PoolClient>() });
+const portal = (state.portal ||= new AsyncLocalStorage<boolean>());
+
+// Only the gated partner handlers may opt in. The public catalogue and every
+// unrelated route retain the original read-only behaviour and never wake Neon.
+export function withPartnerData<T>(operation: () => T): T {
+  return partnerPortalEnabled() ? portal.run(true, operation) : operation();
+}
 
 export const readOnlyDeployment = () =>
-  publicSiteOnly ||
+  (publicSiteOnly && !portal.getStore()) ||
   process.env.VERCEL_ENV === "preview" ||
   (!process.env.DATABASE_URL &&
     (Boolean(process.env.VERCEL) || (process.env.NODE_ENV === "production" && process.env.DEJADON_ENV !== "test")));

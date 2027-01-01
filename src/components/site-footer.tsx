@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { businesses } from "@/lib/site-data";
-import { publicSiteOnly } from "@/lib/launch";
+import { showPartnerAccess } from "@/lib/launch";
 import { SocialLinks } from "@/components/social-links";
 
 const footerLinkClass = "inline-flex min-h-11 items-center text-sm leading-6 text-white/85 transition-colors hover:text-orange-200";
@@ -39,7 +39,7 @@ export function SiteFooter() {
                 <li><Link href="/marketplace" className={footerLinkClass}>Marketplace</Link></li>
                 <li><Link href="/gallery" className={footerLinkClass}>Gallery</Link></li>
                 <li><Link href="/#blogs-news" className={footerLinkClass}>Blog & news</Link></li>
-                {!publicSiteOnly && <li><Link href="/login" className={footerLinkClass}>Account login</Link></li>}
+                {showPartnerAccess && <li><Link href="/login" className={footerLinkClass}>Account login</Link></li>}
               </ul>
             </nav>
           </div>

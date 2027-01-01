@@ -1,8 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ContentError } from "@/lib/content-api";
+import { companyContact } from "@/lib/site-data";
+import { publicSiteOnly } from "@/lib/launch";
+import { portalPaymentsEnabled } from "@/lib/partner-portal";
 
 export function serviceConfiguration() {
-  return { email: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM), payments: Boolean(process.env.PAYSTACK_SECRET_KEY && process.env.APP_BASE_URL) };
+  return {
+    email: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM) &&
+      (!publicSiteOnly || process.env.RESEND_DOMAIN_VERIFIED === "true"),
+    payments: Boolean(process.env.PAYSTACK_SECRET_KEY && process.env.APP_BASE_URL) &&
+      (!publicSiteOnly || portalPaymentsEnabled()),
+  };
 }
 export function appBaseUrl() {
   try {
@@ -15,7 +23,7 @@ export async function sendPartnerOtp(email: string, otp: string, deliveryId: str
   if (!serviceConfiguration().email) throw new ContentError("Verification email is not set up yet. Please contact De Jadon Group.", 503);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `partner-verification/${deliveryId}` },
-    body: JSON.stringify({ from: process.env.RESEND_FROM, to: [email], subject: "Verify your De Jadon Group partner email", text: `Your De Jadon Group verification code is ${otp}. It expires in 10 minutes. Do not share this code. If you did not create an account, ignore this email.` }),
+    body: JSON.stringify({ from: process.env.RESEND_FROM, reply_to: companyContact.email, to: [email], subject: "Verify your De Jadon Group partner email", text: `Your De Jadon Group verification code is ${otp}. It expires in 10 minutes. Do not share this code. If you did not create an account, ignore this email.` }),
     signal: AbortSignal.timeout(15000), cache: "no-store"
   });
   if (!response.ok) throw new ContentError("We could not send the verification email. Please try resending the code.", 502);

@@ -1,3 +1,4 @@
+import { publicSiteOnly } from "@/lib/launch";
 import { AccountShell } from "@/components/account-shell";
 import type { ReactNode } from "react";
 import { PartnerSignOut } from "@/components/partner-sign-out";
@@ -5,7 +6,7 @@ import { PartnerSignOut } from "@/components/partner-sign-out";
 export function PartnerDashboardLayout({ page, children }: { page: "overview" | "profile" | "support"; children: ReactNode }) {
   const navigation = [
     { href: "/dashboard/partner", label: "Overview", page: "overview" },
-    { href: "/dashboard/partner/support", label: "Support", page: "support" },
+    { href: publicSiteOnly ? "/contact" : "/dashboard/partner/support", label: "Support", page: "support" },
     { href: "/dashboard/partner/profile", label: "Profile & referral", page: "profile" }
   ];
   const sections = [

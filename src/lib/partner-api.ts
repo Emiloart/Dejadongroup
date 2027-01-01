@@ -1,3 +1,4 @@
+import { trustedPartnerRequest } from "@/lib/partner-portal";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -25,7 +26,8 @@ export async function readPartnerBody(request: Request, profile = false): Promis
 const attempts = new Map<string, { count: number; reset: number }>();
 export async function partnerWriteGuard(request: Request, scope: string, limit = 20) {
   if (!isSameOrigin(request)) return partnerJson({ error: "Refresh the page and try again." }, 403);
-  const key = `${scope}:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}`;
+  const client = trustedPartnerRequest(request) ? request.headers.get("x-dejadon-client") : request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const key = `${scope}:${client || "local"}`;
   const attempt = await checkAttempt("partner:"+scope, attempts, key, limit, 15 * 60 * 1000);
   if (!attempt.allowed) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429, headers: { "Retry-After": String(Math.ceil((attempt.reset - Date.now()) / 1000)), "Cache-Control": "no-store" } });
   return null;

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { businesses, mainNavigation } from "@/lib/site-data";
-import { publicSiteOnly } from "@/lib/launch";
+import { showPartnerAccess } from "@/lib/launch";
 
 const loginStyle = "header-login inline-flex min-h-9 items-center justify-center bg-orangeAction px-3.5 text-white hover:bg-orange-800";
 
@@ -103,7 +103,7 @@ export function SiteHeader() {
 
         <nav aria-label="Main navigation" className="hidden items-center gap-0.5 min-[1120px]:flex">
           {mainNavigation.map((item) => {
-            if (publicSiteOnly && item.href === "/login") return null;
+            if (!showPartnerAccess && item.href === "/login") return null;
             const active = isActivePath(pathname, item.href);
             if (item.label === "Businesses") {
               return (
@@ -156,7 +156,7 @@ export function SiteHeader() {
           })}
         </nav>
 
-        {!publicSiteOnly && <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`${loginStyle} ml-auto min-[1120px]:hidden`}>Login</Link>}
+        {showPartnerAccess && <Link href="/login" aria-current={pathname === "/login" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`${loginStyle} ml-auto min-[1120px]:hidden`}>Login</Link>}
         <button
           ref={mobileMenuButtonRef}
           type="button"

@@ -30,6 +30,47 @@ test("public domain forwards only reads to the fixed Render origin without crede
   assert.equal(upstream.mock.callCount(), 1);
 });
 
+test("partner portal proxies only its own cookie, enforces origins and preserves webhook bytes", async t => {
+  const site = "https://dejadongroup.org";
+  const env = { PARTNER_PROXY_SECRET: "s".repeat(64) };
+  const session = "dejadon-partner=" + "a".repeat(43);
+  const signature = "b".repeat(128);
+  const raw = '{ "event": "charge.success" }';
+  const upstream = t.mock.method(globalThis, "fetch", async (url, options) => {
+    const headers = options.headers;
+    assert.equal(headers.has("Authorization"), false);
+    if (url.endsWith("/webhook")) {
+      assert.equal(headers.get("x-paystack-signature"), signature);
+      assert.equal(headers.has("Cookie"), false);
+      assert.equal(await new Response(options.body).text(), raw);
+      return Response.json({ received: true });
+    }
+    assert.equal(headers.get("Cookie"), session);
+    assert.equal(headers.get("Origin"), "https://dejadongroup.onrender.com");
+    assert.equal(headers.get("x-dejadon-portal"), env.PARTNER_PROXY_SECRET);
+    assert.equal(headers.get("x-dejadon-client"), "192.0.2.1");
+    const response = Response.json({ ok: true });
+    response.headers.append("Set-Cookie", session + "; Path=/; HttpOnly; Secure; SameSite=Lax");
+    response.headers.append("Set-Cookie", "other=cookie; Path=/; HttpOnly; Secure");
+    return response;
+  });
+  const post = (path, headers = {}) => worker.fetch(new Request(site + path, {
+    method: "POST", body: raw,
+    headers: { Origin: site, Cookie: "other=secret; " + session, Authorization: "Bearer invalid",
+      "x-dejadon-portal": "fake", "cf-connecting-ip": "192.0.2.1", ...headers },
+  }), env);
+  assert.equal((await post("/api/partner/session", { Origin: "https://example.org" })).status, 403);
+  assert.equal((await post("/api/client/register")).status, 503);
+  assert.equal((await post("/api/admin/session")).status, 503);
+  const response = await post("/api/partner/session");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control"), /no-store/);
+  assert.deepEqual(response.headers.getSetCookie(), [session + "; Path=/; HttpOnly; Secure; SameSite=Lax"]);
+  assert.equal((await post("/api/paystack/webhook")).status, 401);
+  assert.equal((await post("/api/paystack/webhook", { "x-paystack-signature": signature })).status, 200);
+  assert.equal(upstream.mock.callCount(), 2);
+});
+
 test("reconciliation alerts on partner failures, savings errors and incomplete results", async () => {
   const script = await readFile(new URL("../deploy/reconcile.cjs", import.meta.url), "utf8");
   for (const [body, expected] of [

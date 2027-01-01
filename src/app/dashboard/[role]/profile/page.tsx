@@ -1,3 +1,4 @@
+import { withPartnerData } from "@/lib/database";
 import { visibleClientDetails } from "@/lib/client-services";
 import { notFound, redirect } from "next/navigation";
 import { ClientDashboardLayout } from "@/components/client-dashboard-layout";
@@ -20,7 +21,7 @@ export default async function ProfilePage({ params: paramsPromise }: { params: P
     return <ClientDashboardLayout page="profile"><ClientProfileEditor client={await visibleClientDetails(client)} /></ClientDashboardLayout>;
   }
   if (params.role !== "partner") notFound();
-  const view = await getCurrentPartnerView();
+  const view = await withPartnerData(() => getCurrentPartnerView());
   if (!view?.active) redirect("/login?role=partner&next=/dashboard/partner/profile");
   return <PartnerDashboardLayout page="profile"><PartnerProfile initialPartner={view.partner} /></PartnerDashboardLayout>;
 }
