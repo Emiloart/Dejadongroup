@@ -8,8 +8,8 @@ export function middleware(request: NextRequest) {
   if (path === "/api/health") return NextResponse.next();
   if (partnerPortalEnabled()) {
     const post = request.method === "POST";
-    if (post && process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_live_") &&
-      (path === "/api/paystack/webhook" || path === "/api/internal/partner-payments/reconcile")) {
+    if ((post && path === "/api/paystack/webhook" && process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_live_")) ||
+        (path === "/api/internal/partner-payments/reconcile" && (post || request.method === "GET"))) {
       // These two entry points authenticate the provider or scheduler themselves.
       return NextResponse.next();
     }
