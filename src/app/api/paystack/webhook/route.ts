@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { publicSiteOnly } from "@/lib/launch";
-import { partnerPortalEnabled } from "@/lib/partner-portal";
+import { partnerPortalEnabled, renderProduction } from "@/lib/partner-portal";
 import { database, hasDatabase, withPartnerData } from "@/lib/database";
 import { confirmSavingsPayment, processSavingsRefunds, isSavingsReference } from "@/lib/savings-payments";
 import { contentApiError } from "@/lib/content-api";
@@ -24,7 +24,7 @@ async function processEvent(raw: Buffer) {
     const fingerprint=createHash("sha256").update(raw).digest("hex");
     const reference=typeof event.event === "string" && event.event.startsWith("refund.")
       ? event.data?.transaction_reference : event.data?.reference;
-    if (publicSiteOnly) {
+    if (publicSiteOnly || renderProduction()) {
       // Ignore payments for other applications on the same merchant account.
       if (typeof reference !== "string" || !reference.startsWith("DJ-PAY-") || reference.length > 150 ||
           !(await database().query('SELECT 1 FROM partner_payments WHERE reference=$1 AND "providerMode"=$2', [reference, "live"])).rowCount)

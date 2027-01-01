@@ -9,6 +9,8 @@ import { PageHero } from "@/components/page-hero";
 import { PageSection } from "@/components/page-section";
 import { SectionHeader } from "@/components/section-header";
 import { SiteLayout } from "@/components/site-layout";
+import { renderProduction } from "@/lib/partner-portal";
+import { serviceConfiguration } from "@/lib/partner-services";
 import { publicSiteOnly } from "@/lib/launch";
 
 const emailAddress = companyContact.email;
@@ -36,7 +38,7 @@ export default function ContactPage() {
         <div className="grid gap-10 md:grid-cols-2 lg:gap-24">
           <div id="enquiry">
             <SectionHeader title="How can we help?" />
-            {publicSiteOnly ? <>
+            {publicSiteOnly || (renderProduction() && !serviceConfiguration().email) ? <>
               <p className="mb-5 mt-4 leading-7 text-stone-600">Email our team about a product, property or partnership. Please leave out passwords, bank details and identity documents.</p>
               <ButtonLink href={`mailto:${emailAddress}`}>Email our team</ButtonLink>
             </> : <>

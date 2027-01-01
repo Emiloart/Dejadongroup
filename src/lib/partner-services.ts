@@ -2,14 +2,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { ContentError } from "@/lib/content-api";
 import { companyContact } from "@/lib/site-data";
 import { publicSiteOnly } from "@/lib/launch";
-import { portalPaymentsEnabled } from "@/lib/partner-portal";
+import { portalPaymentsEnabled, renderProduction } from "@/lib/partner-portal";
 
 export function serviceConfiguration() {
   return {
     email: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM) &&
-      (!publicSiteOnly || process.env.RESEND_DOMAIN_VERIFIED === "true"),
+      ((!publicSiteOnly && !renderProduction()) || process.env.RESEND_DOMAIN_VERIFIED === "true"),
     payments: Boolean(process.env.PAYSTACK_SECRET_KEY && process.env.APP_BASE_URL) &&
-      (!publicSiteOnly || portalPaymentsEnabled()),
+      ((!publicSiteOnly && !renderProduction()) || portalPaymentsEnabled()),
   };
 }
 export function appBaseUrl() {

@@ -5,6 +5,7 @@ import { ContentError, contentApiError, readContentBody } from "@/lib/content-ap
 import { enquiryLimits, enquiryTopics } from "@/lib/enquiries";
 import { getPublishedProduct } from "@/lib/marketplace-store";
 import { companyContact } from "@/lib/site-data";
+import { serviceConfiguration } from "@/lib/partner-services";
 
 export const runtime = "nodejs";
 const attempts = new Map<string, AttemptEntry>();
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
     if (!topic) throw new ContentError("Choose an enquiry topic.");
 
     const { RESEND_API_KEY, RESEND_FROM } = process.env;
-    if (!RESEND_API_KEY || !RESEND_FROM) throw new ContentError("Online enquiries are unavailable. Please use the email link below.", 503);
+    if (!serviceConfiguration().email || !RESEND_API_KEY || !RESEND_FROM) throw new ContentError("Online enquiries are unavailable. Please use the email link below.", 503);
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {

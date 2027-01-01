@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { publicSiteOnly } from "@/lib/launch";
-import { partnerPortalEnabled, trustedPartnerRequest } from "@/lib/partner-portal";
+import { partnerPortalEnabled, renderProduction, trustedPartnerRequest } from "@/lib/partner-portal";
 
 // Preview instances must never accept submissions or call a live provider.
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path === "/api/health") return NextResponse.next();
+  if (renderProduction() && !publicSiteOnly && /^\/(admin(?:-activate)?|login|dashboard|partner-programme\/payment|api)(?:\/|$)/i.test(path)) {
+    if (path === "/api/paystack/webhook" || path === "/api/internal/partner-payments/reconcile")
+      return NextResponse.next(); // These handlers authenticate the raw signature or the operator token.
+    if (!trustedPartnerRequest(request) || !process.env.DATABASE_URL)
+      return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    const headers = new Headers(request.headers);
+    headers.set("x-forwarded-for", request.headers.get("x-dejadon-client") || "unknown");
+    headers.delete("x-dejadon-portal");
+    const result = NextResponse.next({ request: { headers } });
+    result.headers.set("Cache-Control", "private, no-store");
+    return result;
+  }
   if (partnerPortalEnabled()) {
     const post = request.method === "POST";
     if ((post && path === "/api/paystack/webhook" && process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_live_")) ||

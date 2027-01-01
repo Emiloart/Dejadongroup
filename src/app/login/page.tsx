@@ -5,6 +5,7 @@ import { KeyRound, MailCheck } from "lucide-react";
 import Link from "next/link";
 import type { DashboardRole } from "@/types/site";
 import { serviceConfiguration } from "@/lib/partner-services";
+import { renderProduction } from "@/lib/partner-portal";
 import { publicSiteOnly } from "@/lib/launch";
 import { heroMedia } from "@/lib/hero-media";
 
@@ -34,8 +35,8 @@ export default async function LoginPage({ searchParams: searchParamsPromise }: L
             <Link href="/contact" className="mt-6 hidden min-h-11 lg:inline-flex items-center gap-2 text-sm font-semibold text-orange-700 hover:underline">Need a hand? Talk to our team</Link>
           </div>
           <div className="min-w-0 rounded-2xl border border-ink/10 bg-white p-4 shadow-[0_12px_48px_-28px_rgba(36,31,25,0.3)] sm:p-8 lg:p-9">
-            {publicSiteOnly && <p className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">{!serviceConfiguration().email ? "New registrations are temporarily unavailable while we set up verification email. Please check back shortly." : !serviceConfiguration().payments ? "Registration is open. Payment will be available shortly." : "You are on the live website. Registration payments are real."}</p>}
-            <PortalAuthForm registrationPaused={publicSiteOnly && !serviceConfiguration().email} hideRoleChooser={publicSiteOnly} initialRole={initialRole} initialMode={searchParams?.mode === "signup" ? "signup" : "signin"} referral={searchParams?.ref} nextPath={searchParams?.next} />
+            {(publicSiteOnly || renderProduction()) && <p className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">{!serviceConfiguration().email ? "New partner registrations are temporarily unavailable while verification email is being set up." : !serviceConfiguration().payments ? "Registration is open. Payment will be available shortly." : "You are on the live website. Registration payments are real."}</p>}
+            <PortalAuthForm registrationPaused={(publicSiteOnly || renderProduction()) && !serviceConfiguration().email} hideRoleChooser={publicSiteOnly} initialRole={initialRole} initialMode={searchParams?.mode === "signup" ? "signup" : "signin"} referral={searchParams?.ref} nextPath={searchParams?.next} />
           </div>
           <Link href="/contact" className="inline-flex min-h-11 items-center justify-center text-sm font-semibold text-orangeAction underline lg:hidden">Need help? Contact our team</Link>
         </div>
