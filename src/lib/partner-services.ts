@@ -20,10 +20,13 @@ export function appBaseUrl() {
   } catch { throw new ContentError("The programme is not ready for payments. Please contact De Jadon Group.", 503); }
 }
 export async function sendPartnerOtp(email: string, otp: string, deliveryId: string) {
+  return sendSignupCode("partner", email, otp, deliveryId);
+}
+export async function sendSignupCode(role: "partner" | "client", email: string, otp: string, deliveryId: string) {
   if (!serviceConfiguration().email) throw new ContentError("Verification email is not set up yet. Please contact De Jadon Group.", 503);
   const response = await fetch("https://api.resend.com/emails", {
-    method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `partner-verification/${deliveryId}` },
-    body: JSON.stringify({ from: process.env.RESEND_FROM, reply_to: companyContact.email, to: [email], subject: "Verify your De Jadon Group partner email", text: `Your De Jadon Group verification code is ${otp}. It expires in 10 minutes. Do not share this code. If you did not create an account, ignore this email.` }),
+    method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `${role}-verification/${deliveryId}` },
+    body: JSON.stringify({ from: process.env.RESEND_FROM, reply_to: companyContact.email, to: [email], subject: `Verify your De Jadon Group ${role} email`, text: `Your De Jadon Group verification code is ${otp}. It expires in 10 minutes. Do not share this code. If you did not request this email, ignore it.` }),
     signal: AbortSignal.timeout(15000), cache: "no-store"
   });
   if (!response.ok) throw new ContentError("We could not send the verification email. Please try resending the code.", 502);

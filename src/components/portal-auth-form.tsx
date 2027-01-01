@@ -6,7 +6,7 @@ import { ClientAuthForm } from "@/components/client-auth-form";
 import { PartnerAuthForm } from "@/components/partner-auth-form";
 import type { DashboardRole } from "@/types/site";
 
-export function PortalAuthForm({ registrationPaused, initialRole, initialMode, referral, nextPath, hideRoleChooser = false, onSuccess }: { registrationPaused?: boolean; initialRole: DashboardRole; initialMode?: "signin" | "signup"; referral?: string; nextPath?: string; hideRoleChooser?: boolean; onSuccess?: () => void }) {
+export function PortalAuthForm({ paymentNotice, registrationPaused, initialRole, initialMode, referral, nextPath, hideRoleChooser = false, onSuccess }: { paymentNotice?: string; registrationPaused?: boolean; initialRole: DashboardRole; initialMode?: "signin" | "signup" | "activate"; referral?: string; nextPath?: string; hideRoleChooser?: boolean; onSuccess?: () => void }) {
   const [role, setRole] = useState(initialRole);
   useEffect(() => setRole(initialRole), [initialRole]);
   return <div>
@@ -19,6 +19,7 @@ export function PortalAuthForm({ registrationPaused, initialRole, initialMode, r
         <span className="block pr-4 text-sm font-semibold capitalize text-ink">{option}</span><span className="mt-1 block text-xs leading-5 text-stone-600">{option === "partner" ? "Membership & referrals" : "Property & savings"}</span>
       </button>;
     })}</div></div> : null}
-    {role === "client" ? <ClientAuthForm nextPath={nextPath} onSuccess={onSuccess} /> : <PartnerAuthForm registrationPaused={registrationPaused} initialMode={initialMode} referral={referral} nextPath={nextPath} onSuccess={onSuccess} />}
+    {role === "partner" && paymentNotice && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">{paymentNotice}</p>}
+    {role === "client" ? <ClientAuthForm initialMode={initialMode} nextPath={nextPath} onSuccess={onSuccess} /> : <PartnerAuthForm registrationPaused={registrationPaused} initialMode={initialMode === "activate" ? "signin" : initialMode} referral={referral} nextPath={nextPath} onSuccess={onSuccess} />}
   </div>;
 }

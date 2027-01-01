@@ -18,7 +18,7 @@ async function startPartnerHarness({ savingsPaymentsMode = "", databaseUrl = "",
       const body = raw ? JSON.parse(raw) : null; const url = new URL(request.url, "http://127.0.0.1");
       const send = (data) => { response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ status: true, data })); };
       if (url.pathname === "/resend/emails") {
-        if (request.headers["idempotency-key"]?.startsWith("partner-verification/")) {
+        if (/^(partner|client)-verification\//.test(request.headers["idempotency-key"] || "")) {
           assert.equal(body.reply_to, "dejadongroup@gmail.com");
           inbox.set(body.to[0], body.text.match(/\b\d{6}\b/)[0]);
         } else await onEnquiry?.(body, request.headers["idempotency-key"]);

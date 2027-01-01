@@ -3,11 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { CircleCheck, KeyRound } from "lucide-react";
+import { ClientSignup } from "@/components/client-signup";
 import { authButtonClass, authInputClass as inputClass, AuthModeTabs, AuthPasswordField } from "@/components/auth-form-ui";
 
-export function ClientAuthForm({ nextPath, onSuccess }: { nextPath?: string; onSuccess?: () => void }) {
+type ClientMode = "signin" | "signup" | "activate";
+export function ClientAuthForm({ initialMode, nextPath, onSuccess }: { initialMode?: ClientMode; nextPath?: string; onSuccess?: () => void }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "activate">("signin");
+  const [mode, setMode] = useState<ClientMode>(initialMode || "signin");
+  useEffect(() => setMode(initialMode || "signin"), [initialMode]);
   const [existing, setExisting] = useState<string | null>(null);
   const [another, setAnother] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,7 +48,8 @@ export function ClientAuthForm({ nextPath, onSuccess }: { nextPath?: string; onS
   }
   if (existing && !another) return <div className="mt-7 rounded-xl border border-agriculture/15 bg-agriculture/5 p-5"><CircleCheck aria-hidden="true" className="mb-4 h-7 w-7 text-agriculture" /><h2 className="text-2xl">Welcome back, {existing}</h2><p className="mt-3 text-sm leading-7 text-stone-600">Your client account is signed in and ready.</p><button type="button" onClick={continueToDashboard} className={`${authButtonClass} mt-5`}>Continue to client dashboard</button><button type="button" onClick={() => setAnother(true)} className="mx-auto mt-3 block min-h-11 text-sm font-semibold text-stone-600 hover:text-orange-700">Use another client account</button></div>;
   return <div className="mt-4 sm:mt-6">
-    <AuthModeTabs value={mode} options={[{ value: "signin", label: "Sign in" }, { value: "activate", label: "Activate account" }]} onChange={(value) => { setMode(value as "signin" | "activate"); setError(""); setPassword(""); setConfirm(""); }} />
+    <AuthModeTabs value={mode} options={[{ value: "signin", label: "Sign in" }, { value: "signup", label: "Sign up" }, { value: "activate", label: "Activate account" }]} onChange={(value) => { setMode(value as ClientMode); setError(""); setPassword(""); setConfirm(""); }} />
+    {mode === "signup" ? <ClientSignup onActivate={() => setMode("activate")} onSignIn={() => setMode("signin")} /> :
     <form onSubmit={submit} className="mt-4 space-y-5">
       <div><h2 className="text-2xl sm:text-3xl">{mode === "activate" ? "Activate your client account" : "Sign in to your client account"}</h2><p className="mt-2 text-sm leading-6 text-stone-600">{mode === "activate" ? "Enter the token supplied by De Jadon Group after your information has been verified and uploaded, then choose your email and password." : "Use the email and password you chose during activation."}</p></div>
       {mode === "activate" ? <p className="flex items-start gap-3 rounded-xl bg-warm px-4 py-3 text-xs leading-6 text-stone-600"><KeyRound aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-agriculture" />Your token connects you to the client record prepared by our team.</p> : null}
@@ -57,6 +61,6 @@ export function ClientAuthForm({ nextPath, onSuccess }: { nextPath?: string; onS
       {error ? <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">{error}</p> : null}
       <button type="submit" disabled={busy} className={authButtonClass}>{busy ? "Please wait…" : mode === "activate" ? "Activate account" : "Sign in"}</button>
       <p className="border-t border-ink/10 pt-5 text-center text-xs leading-6 text-stone-600">Need a token or help accessing your account? <a href="/contact" className="inline-flex min-h-11 items-center font-semibold text-orange-700 underline">Contact De Jadon Group.</a></p>
-    </form>
+    </form>}
   </div>;
 }

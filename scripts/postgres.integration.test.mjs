@@ -81,6 +81,54 @@ test("Public partner build isolates accounts and reconciles the Basic checkout",
   assert.equal((await h.request("/dashboard/partner/profile", {cookie})).status, 200);
 });
 
+test("Client signup verifies the application and keeps activation under staff control", { timeout: 120000 }, async t => {
+  const db = await isolated();
+  let h;
+  t.after(async () => { await h?.close(); await db.close(); });
+  h = await support.startPartnerHarness({ databaseUrl: db.url });
+  const owner = await h.adminSession();
+  const list = async () => (await h.json(await h.request("/api/admin/clients", { cookie: owner }))).clients;
+  const submit = async (body, status = 200) => {
+    const response = await h.request("/api/client/signup", { method: "POST", body });
+    assert.equal(response.headers.has("set-cookie"), false);
+    return h.json(response, status);
+  };
+  const data = { fullName: "Signup Test", email: "new-client@example.test", phone: "08010000000" };
+  const { challenge } = await submit({ ...data, action: "send" });
+  assert.equal((await list()).length, 0);
+  const code = h.inbox.get(data.email);
+  assert.match(code, /^\d{6}$/);
+  const verify = { ...data, action: "verify", challenge, code, verified: true, balance: 9999 };
+  await submit({ ...verify, email: "other@example.test" }, 400);
+  await submit({ ...verify, code: "000000" }, 400);
+  assert.equal((await list()).length, 0);
+  const results = await Promise.all([submit(verify), submit(verify)]);
+  assert.ok(results.every(r => r.status === "pending"));
+  const registered = await list();
+  assert.equal(registered.length, 1);
+  const [client] = registered;
+  assert.equal(client.verified, false);
+  assert.equal(client.activatedAt, null);
+  assert.equal(client.tokenStatus, "not-issued");
+  assert.equal(client.balance, null);
+  const duplicate = { ...data, fullName: "Changed name", action: "send" };
+  const retry = await submit(duplicate);
+  await submit({ ...duplicate, action: "verify", challenge: retry.challenge, code: h.inbox.get(data.email) });
+  assert.equal((await list())[0].fullName, data.fullName);
+  const post = async (route, body, cookie, status = 200) =>
+    h.json(await h.request(route, {method: "POST", body, cookie}), status);
+  const path = "/api/admin/clients/" + client.id;
+  await post(path + "/token", { action: "issue" }, owner, 400);
+  await h.json(await h.request(path, { method: "PUT", cookie: owner, body: { ...data, verified: true } }));
+  const { token } = await post(path + "/token", { action: "issue" }, owner);
+  const activation = { token, email: data.email, password: randomUUID() };
+  const activated = await post("/api/client/register", activation, undefined, 201);
+  assert.equal(activated.client.id, client.id);
+  await post("/api/client/register", activation, undefined, 400);
+  assert.equal((await submit(verify)).status, "registered");
+  assert.equal((await list()).length, 1);
+});
+
 test(
   "Fresh PostgreSQL database, staff access, cash controls and verified transfer replay",
   { timeout: 180000 },
