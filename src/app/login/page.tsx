@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams: searchParamsPromise }: L
               <HeroBackground image={heroMedia.main} sizes="(min-width: 1024px) 45vw, 1px" />
             </div>
             <div className="mt-7 hidden gap-5 lg:grid lg:grid-cols-1 xl:grid-cols-2">
-              {!publicSiteOnly && <div className="flex gap-3"><KeyRound aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-agriculture" /><p className="text-xs leading-6 text-stone-600"><span className="block font-semibold text-ink">Client access</span>Sign up for review or activate with your team-issued token.</p></div>}
+              {!publicSiteOnly && <div className="flex gap-3"><KeyRound aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-agriculture" /><p className="text-xs leading-6 text-stone-600"><span className="block font-semibold text-ink">Client access</span>Sign up for free or use a token to activate an existing client record.</p></div>}
               <div className="flex gap-3"><MailCheck aria-hidden="true" className="mt-1 h-5 w-5 shrink-0 text-agriculture" /><p className="text-xs leading-6 text-stone-600"><span className="block font-semibold text-ink">Partner registration</span>Verify your email, add your details and choose a tier.</p></div>
             </div>
             <Link href="/contact" className="mt-6 hidden min-h-11 lg:inline-flex items-center gap-2 text-sm font-semibold text-orange-700 hover:underline">Need a hand? Talk to our team</Link>

@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const client = await getCurrentClient(); if (!client) return NextResponse.json({ error: "Sign in to your client account." }, { status: 401 });
-    return NextResponse.json({ assignments: (await serviceAssignments(client.id)).map(({ id, service, status, updatedAt }) => ({ id, service, status, updatedAt })) }, { headers: { "Cache-Control": "no-store" } });
+    const assignments = client.verified ? await serviceAssignments(client.id) : [];
+    return NextResponse.json({ assignments: assignments.map(({ id, service, status, updatedAt }) => ({ id, service, status, updatedAt })) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return contentApiError(error); }
 }

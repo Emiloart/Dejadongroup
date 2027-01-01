@@ -1,6 +1,6 @@
 # Search indexing and browser icons
 
-The public sitemap is served at `/sitemap.xml`. It contains the homepage, company and business pages, public business subpages, gallery, Partner Programme, contact page and currently published marketplace products. It reads the live catalogue on every request: publishing adds a product, while unpublishing or archiving removes it without a rebuild. Filters, URL fragments, external news sources, unfinished promotion content, account pages, private dashboards and administrative/API routes are excluded. Modification dates are omitted because the catalogue does not store reliable publication timestamps.
+The public sitemap is served at `/sitemap.xml`. It contains the homepage, company and business pages, public business subpages, gallery, Partnership Program, contact page and currently published marketplace products. It reads the live catalogue on every request: publishing adds a product, while unpublishing or archiving removes it without a rebuild. Filters, URL fragments, external news sources, unfinished promotion content, account pages, private dashboards and administrative/API routes are excluded. Modification dates are omitted because the catalogue does not store reliable publication timestamps.
 
 `/robots.txt` advertises the sitemap and allows public pages and product media. Administrative, account, payment-return and private API paths are excluded from crawling. Sign-in, dashboard, payment-return and administration pages also declare `noindex`. Access to private data continues to depend on authentication and backend permissions. Vercel preview deployments declare `noindex` and disallow crawling.
 
@@ -26,4 +26,4 @@ Once the custom domain is connected and working over HTTPS:
 
 The approved logo's emblem is used in `src/app/icon.svg`, a transparent multi-size `favicon.ico` (16/32/48 px), and a white-background 180 px `apple-icon.png`. Next.js serves and links these using its metadata file conventions.
 
-Each homepage FAQ category is a direct link to a `#faqs` anchor on its destination. Agriculture links to its existing FAQ section; Agro-Real Estate links to its dedicated FAQ page. Flexisave, Partner Programme and Contact each have a destination FAQ section. The anchor clearance accommodates the sticky header, and individual answers expand on the destination page.
+Each homepage FAQ category is a direct link to a `#faqs` anchor on its destination. Agriculture links to its existing FAQ section; Agro-Real Estate links to its dedicated FAQ page. Flexisave, Partnership Program and Contact each have a destination FAQ section. The anchor clearance accommodates the sticky header, and individual answers expand on the destination page.

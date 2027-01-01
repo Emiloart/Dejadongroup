@@ -23,7 +23,7 @@ export function SiteFooter() {
               <h2 className="font-sans text-base font-bold text-white">Company</h2>
               <ul className="mt-2">
                 <li><Link href="/about" className={footerLinkClass}>About us</Link></li>
-                <li><Link href="/partner-program" className={footerLinkClass}>Partner programme</Link></li>
+                <li><Link href="/partnership-program" className={footerLinkClass}>Partnership Program</Link></li>
                 <li><Link href="/contact" className={footerLinkClass}>Contact us</Link></li>
               </ul>
             </nav>

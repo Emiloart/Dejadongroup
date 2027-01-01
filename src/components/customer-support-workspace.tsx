@@ -10,7 +10,7 @@ const categories: { value: SupportCategory; label: string }[] = [
   { value: "account", label: "Account access" },
   { value: "investment", label: "Investment or property" },
   { value: "savings", label: "Flexisave or savings" },
-  { value: "partner_programme", label: "Partner Programme" },
+  { value: "partner_programme", label: "Partnership Program" },
   { value: "payment", label: "Payment" },
   { value: "technical", label: "Website or dashboard" },
   { value: "other", label: "Something else" }

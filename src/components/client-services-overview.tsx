@@ -7,6 +7,18 @@ import { PackageContributions } from "@/components/package-contributions";
 import type { ClientDetails } from "@/lib/client-types";
 
 export async function ClientServicesOverview({ client }: { client: ClientDetails }) {
+  if (!client.verified) return <>
+    <h1 className="text-4xl">Your client account</h1>
+    <p className="mt-3 break-all text-sm">Client ID <strong className="select-all font-mono">{client.id}</strong></p>
+    <section className="mt-7 max-w-2xl rounded-card border border-ink/10 bg-white p-6">
+      <h2 className="break-words text-2xl">Welcome, {client.fullName}</h2>
+      <p className="mt-3 text-sm leading-7 text-stone-600">Your free account is ready. You can update your profile and contact support. Property and savings services will appear here once our team verifies your details and assigns them to you.</p>
+      <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
+        <Link className="inline-flex min-h-11 items-center rounded-lg bg-ink px-4 text-white" href="/dashboard/client/support">Contact support</Link>
+        <Link className="inline-flex min-h-11 items-center text-orange-700 underline" href="/dashboard/client/profile">View profile</Link>
+      </div>
+    </section>
+  </>;
   const assignments = await serviceAssignments(client.id);
   return <><h1 className="text-4xl">Your client account</h1><p className="mt-3 break-all text-sm">Client ID <strong className="select-all font-mono">{client.id}</strong></p><p className="mt-3 text-sm leading-7 text-stone-600">Welcome, {client.fullName}. Review your services, updates and next steps.</p><section aria-label="Your services" className="mb-12 mt-7 grid gap-5 md:grid-cols-2">{await Promise.all(assignments.map(async (assignment) => {
     const enabled = assignment.status === "enabled";

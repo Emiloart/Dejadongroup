@@ -6,7 +6,7 @@ import { siteUrl } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 const publicPaths = [
-  "/", "/about", "/businesses", "/marketplace", "/gallery", "/partner-program", "/contact",
+  "/", "/about", "/businesses", "/marketplace", "/gallery", "/partnership-program", "/contact",
   "/businesses/flexisave",
   "/businesses/agriculture",
   "/businesses/agriculture/crop-farming",

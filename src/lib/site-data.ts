@@ -16,7 +16,7 @@ export const mainNavigation: NavItem[] = [
   { label: "Businesses", href: "/businesses" },
   { label: "Marketplace", href: "/marketplace" },
   { label: "Gallery", href: "/gallery" },
-  { label: "Partner Programme", href: "/partner-program" },
+  { label: "Partnership Program", href: "/partnership-program" },
   { label: "Contact", href: "/contact" },
   { label: "Login", href: "/login" }
 ];
@@ -161,14 +161,14 @@ export const homeFaqSections = [
   "Agriculture FAQ",
   "Agro-Real Estate FAQ",
   "Flexisave FAQ",
-  "Partner Program FAQ",
+  "Partnership Program FAQ",
   "Contact FAQ"
 ];
 
 export const updateSections: UpdateSlot[] = [
   { title: "Agriculture Update", canvasLabel: "Agriculture Update Image Canvas" },
   { title: "Agro-Real Estate Update", canvasLabel: "Agro-Real Estate Update Image Canvas" },
-  { title: "Partner Program Update", canvasLabel: "Partner Program Update Image Canvas" }
+  { title: "Partnership Program Update", canvasLabel: "Partnership Program Update Image Canvas" }
 ];
 
 export const businesses: Business[] = [

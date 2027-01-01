@@ -4,7 +4,7 @@ const destinations: Record<string, string> = {
   "Agriculture FAQ": "/businesses/agriculture#faqs",
   "Agro-Real Estate FAQ": "/businesses/agro-real-estate/faqs#faqs",
   "Flexisave FAQ": "/businesses/flexisave#faqs",
-  "Partner Program FAQ": "/partner-program#faqs",
+  "Partnership Program FAQ": "/partnership-program#faqs",
   "Contact FAQ": "/contact#faqs"
 };
 

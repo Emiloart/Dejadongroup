@@ -26,7 +26,17 @@ test("Super Admin boundaries and complete verified partner registration, Paystac
     const higherTier = (await h.json(await owner("tiers", { name: "Premium", rank: 2, fee: "2500", active: true, benefits: [{ id: "premium-resource", title: "Premium support", summary: "A public preview", content: "PRIVATE PREMIUM BENEFIT" }] }))).tier;
     const promo = (await h.json(await owner("promos", { code: "FULLSTART", type: "percent", value: "100", active: true, tierIds: [firstTier.id], maxUses: 1, perPartnerLimit: 1, eligibleEmails: [] }))).promo;
     assert.doesNotMatch(JSON.stringify(await h.json(await partner("tiers"))), /PRIVATE|"content"/);
-    assert.doesNotMatch(await (await h.request("/partner-program")).text(), /PRIVATE STARTER|PRIVATE PREMIUM/);
+    const publicProgram = await h.request("/partnership-program?ref=TEST7");
+    assert.equal(publicProgram.status, 200);
+    const page = await publicProgram.text();
+    assert.match(page, /Partnership Program/);
+    assert.match(page, /mode=signup&amp;ref=TEST7/);
+    assert.doesNotMatch(page, /PRIVATE STARTER|PRIVATE PREMIUM|Partner Program(?:me)?\b/);
+    for (const oldPath of ["/partner-program", "/partner-programme"]) {
+      const old = await h.request(oldPath + "?ref=TEST7");
+      assert.equal(old.status, 308);
+      assert.equal(new URL(old.headers.get("location"), h.origin).href, h.origin + "/partnership-program?ref=TEST7");
+    }
     assert.equal((await partner("register", { fullName: "HTTP Partner", email: "http@gmail.com", password }, { headers: { Origin: "https://other.test" } })).status, 403);
     const registered = await partner("register", { fullName: "HTTP Partner", email: "http@gmail.com", password, currentTierId: higherTier.id, emailVerifiedAt: new Date().toISOString(), registeredAt: new Date().toISOString() });
     const result = await h.json(registered, 201); assert.equal(result.verificationSent, true); partnerCookie = h.cookie(registered);

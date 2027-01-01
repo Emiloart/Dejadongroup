@@ -23,6 +23,7 @@ export default async function ReviewFoodPackage({ params, searchParams }: {
   const { snapshot, terms, fingerprint, slug, month, frequency, rates } = offer;
   const client = await getCurrentClient();
   if (!client) redirect(`/login?role=client&next=${encodeURIComponent(packageReviewHref(slug, month, frequency))}`);
+  if (!client.verified) redirect("/dashboard/client");
   const access = await foodPackageAccess(client.id);
   if (access === "blocked") redirect("/dashboard/client/support");
   if (access === "enrolled") redirect(foodDashboard);

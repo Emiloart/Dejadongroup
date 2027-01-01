@@ -1,6 +1,6 @@
 # De Jadon Group
 
-Public website, marketplace, Agro-Real Estate client portal, verified Partner Programme and internal department administration for De Jadon Group. Built with Next.js 15, React 19 and TypeScript.
+Public website, marketplace, Agro-Real Estate client portal, verified Partnership Program and internal department administration for De Jadon Group. Built with Next.js 15, React 19 and TypeScript.
 
 ## Development
 
@@ -16,7 +16,7 @@ Use Node 22 and PostgreSQL 17 locally. Set `PG_BIN` to the PostgreSQL binaries d
 
 The `/admin` staff experience must support complete phone-based operation across all workspaces; mobile usability is a release acceptance requirement, not a visual-only responsive target. See [administration architecture](docs/admin/architecture.md).
 
-Seven areas share one permission-aware administrative shell: Customer Support, Media & Content, Sales & Marketplace, Partner Programme, Client & Agro-Real Estate, Finance & Payments, and Super Admin. APIs enforce explicit permissions and client/partner record scopes. Promo modification and staff role assignments are exclusive to Super Admin. Finance reviewers do not receive refund/payout execution permissions by default.
+Seven areas share one permission-aware administrative shell: Customer Support, Media & Content, Sales & Marketplace, Partnership Program, Client & Agro-Real Estate, Finance & Payments, and Super Admin. APIs enforce explicit permissions and client/partner record scopes. Promo modification and staff role assignments are exclusive to Super Admin. Finance reviewers do not receive refund/payout execution permissions by default.
 
 - [Audit and migration plan](docs/admin/audit.md)
 - [Architecture, departments, permissions and API map](docs/admin/architecture.md)

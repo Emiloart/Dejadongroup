@@ -19,6 +19,7 @@ export default async function ClientServicePage({ params: paramsPromise }: { par
   if (params.role !== "client") notFound();
   const service = clientServices.find((item) => servicePaths[item] === params.section); if (!service) notFound();
   const client = await getCurrentClient(); if (!client) redirect(`/login?role=client&next=/dashboard/client/${params.section}`);
+  if (!client.verified) redirect("/dashboard/client");
   try { await requireClientService(client.id, service); } catch (error) { if (error instanceof AdminError && error.status === 404) notFound(); throw error; }
   return <ClientDashboardLayout page={service}>{service === "agro_real_estate" ? <ClientOverview client={client} /> : <ClientSavings initialView={await clientSavingsView(client.id, service)} />}</ClientDashboardLayout>;
 }

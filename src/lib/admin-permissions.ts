@@ -24,6 +24,7 @@ export const rolePermissions = {
   content_publisher: ["content.read", "content.publish"]
 } satisfies Record<string, Permission[]>;
 export type DepartmentRole = keyof typeof rolePermissions;
+export const departmentLabel = (role: DepartmentRole) => role === "partner_programme_admin" ? "Partnership Program admin" : role.replaceAll("_", " ");
 export type ResourceScope = { clients: "all" | string[]; partners: "all" | string[] };
 export type AdminPrincipal = { id: string; email: string; name: string; roles: DepartmentRole[]; permissions: Permission[]; scope: ResourceScope; sessionId: string; authenticatedAt: number };
 export function effectivePermissions(roles: DepartmentRole[], grants: Permission[], denied: Permission[]) {

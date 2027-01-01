@@ -15,7 +15,7 @@ export function DashboardReferralTools({ username }: { username: string }) {
     setOrigin(window.location.origin);
   }, []);
 
-  const destination = "/partner-program";
+  const destination = "/partnership-program";
   const referralUrl = origin && username ? origin + destination + "?ref=" + encodeURIComponent(username) : "";
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function DashboardReferralTools({ username }: { username: string }) {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700">Share your link</p>
         <h2 id="referral-heading" className="mt-3 text-2xl font-medium text-ink">Referral tools</h2>
         <p className="mt-2 text-sm leading-6 text-stone-600">
-          Share the Partner Program with a prospective client.
+          Share the Partnership Program with a prospective client.
         </p>
       </div>
 

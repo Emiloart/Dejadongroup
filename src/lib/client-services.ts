@@ -59,7 +59,7 @@ export async function assignFoodPackageService(clientId: string) {
 }
 /** Identity/profile responses must not become a back door into a suspended service. */
 export async function visibleClientDetails(client: ClientDetails): Promise<ClientDetails> {
-  const agro = (await serviceAssignments(client.id)).some((item) => item.service === "agro_real_estate" && item.status === "enabled");
+  const agro = client.verified && (await serviceAssignments(client.id)).some((item) => item.service === "agro_real_estate" && item.status === "enabled");
   return agro ? client : { ...client, propertyName: "", propertyLocation: "", propertyReference: "", investmentName: "", investmentDetails: "", investmentProgress: 0, actualDateLabel: "Actual Date", actualDate: "", balance: null, processes: [], withdrawals: [] };
 }
 export async function assignInitialAgro(clientId: string, actorId: string) {
@@ -75,7 +75,9 @@ export async function assignInitialAgro(clientId: string, actorId: string) {
 export async function manageServiceAssignment(admin: AdminPrincipal, input: Record<string, unknown>) {
   if (!can(admin, "clients.services.manage")) throw new AdminError("Service assignment permission is required.", 403);
   const clientId = String(input.clientId || "");
-  if (!inScope(admin, "clients", clientId) || !(await readCollection<ClientDetails>("clients")).some((client) => client.id === clientId)) throw new AdminError("Client not found.", 404);
+  const client = (await readCollection<ClientDetails>("clients")).find(item => item.id === clientId);
+  if (!inScope(admin, "clients", clientId) || !client) throw new AdminError("Client not found.", 404);
+  if (input.status === "enabled" && client.accessStatus === "basic") throw new AdminError("Verify this client's information before enabling a service.", 409);
   if (!clientServices.includes(input.service as ClientService)) throw new AdminError("Choose a supported service.");
   if (!["enabled", "suspended", "inactive"].includes(String(input.status))) throw new AdminError("Choose a supported assignment status.");
   if (typeof input.reason !== "string" || input.reason.trim().length < 5 || input.reason.length > 1000) throw new AdminError("Enter a reason of 5–1000 characters.");

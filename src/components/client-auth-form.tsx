@@ -12,6 +12,7 @@ export function ClientAuthForm({ initialMode, nextPath, onSuccess }: { initialMo
   const [mode, setMode] = useState<ClientMode>(initialMode || "signin");
   useEffect(() => setMode(initialMode || "signin"), [initialMode]);
   const [existing, setExisting] = useState<string | null>(null);
+  const [confirmedEmail, setConfirmedEmail] = useState("");
   const [another, setAnother] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,6 +25,9 @@ export function ClientAuthForm({ initialMode, nextPath, onSuccess }: { initialMo
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
+  function switchMode(next: ClientMode, email = "") {
+    setMode(next); setConfirmedEmail(email); setError(""); setPassword(""); setConfirm("");
+  }
   function continueToDashboard() {
     const root = "/dashboard/client";
     const destination = nextPath && (nextPath === root || nextPath.startsWith(`${root}/`) || nextPath.startsWith(`${root}#`) || nextPath.startsWith(`${root}?`)) ? nextPath : root;
@@ -48,15 +52,16 @@ export function ClientAuthForm({ initialMode, nextPath, onSuccess }: { initialMo
   }
   if (existing && !another) return <div className="mt-7 rounded-xl border border-agriculture/15 bg-agriculture/5 p-5"><CircleCheck aria-hidden="true" className="mb-4 h-7 w-7 text-agriculture" /><h2 className="text-2xl">Welcome back, {existing}</h2><p className="mt-3 text-sm leading-7 text-stone-600">Your client account is signed in and ready.</p><button type="button" onClick={continueToDashboard} className={`${authButtonClass} mt-5`}>Continue to client dashboard</button><button type="button" onClick={() => setAnother(true)} className="mx-auto mt-3 block min-h-11 text-sm font-semibold text-stone-600 hover:text-orange-700">Use another client account</button></div>;
   return <div className="mt-4 sm:mt-6">
-    <AuthModeTabs value={mode} options={[{ value: "signin", label: "Sign in" }, { value: "signup", label: "Sign up" }, { value: "activate", label: "Activate account" }]} onChange={(value) => { setMode(value as ClientMode); setError(""); setPassword(""); setConfirm(""); }} />
-    {mode === "signup" ? <ClientSignup onActivate={() => setMode("activate")} onSignIn={() => setMode("signin")} /> :
-    <form onSubmit={submit} className="mt-4 space-y-5">
-      <div><h2 className="text-2xl sm:text-3xl">{mode === "activate" ? "Activate your client account" : "Sign in to your client account"}</h2><p className="mt-2 text-sm leading-6 text-stone-600">{mode === "activate" ? "Enter the token supplied by De Jadon Group after your information has been verified and uploaded, then choose your email and password." : "Use the email and password you chose during activation."}</p></div>
-      {mode === "activate" ? <p className="flex items-start gap-3 rounded-xl bg-warm px-4 py-3 text-xs leading-6 text-stone-600"><KeyRound aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-agriculture" />Your token connects you to the client record prepared by our team.</p> : null}
+    <AuthModeTabs value={mode} options={[{ value: "signin", label: "Sign in" }, { value: "signup", label: "Sign up" }, { value: "activate", label: "Activate account" }]} onChange={value => switchMode(value as ClientMode)} />
+    {mode === "signup" ? <ClientSignup onActivate={() => switchMode("activate")} onSignIn={() => switchMode("signin")} onCreated={email => switchMode("signin", email)} /> :
+    <form key={mode} onSubmit={submit} className="mt-4 space-y-5">
+      {mode === "signin" && confirmedEmail && <p role="status" className="rounded-xl bg-agriculture/5 px-4 py-3 text-sm font-semibold leading-6 text-agriculture">Email verified. Sign in with your email and password to open your free account.</p>}
+      <div><h2 className="text-2xl sm:text-3xl">{mode === "activate" ? "Activate your client account" : "Sign in to your client account"}</h2><p className="mt-2 text-sm leading-6 text-stone-600">{mode === "activate" ? "Use the one-time token from De Jadon Group to open your existing record and assigned services." : "Use your client email and password."}</p></div>
+      {mode === "activate" ? <div className="flex items-start gap-3 rounded-xl bg-warm px-4 py-3 text-xs leading-6 text-stone-600"><KeyRound aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-agriculture" /><p>New to De Jadon Group? <button type="button" className="font-semibold text-orange-700 underline" onClick={() => switchMode("signup")}>Sign up for free</button> without a token.</p></div> : null}
       {mode === "activate" ? <label className="block text-sm font-semibold">De Jadon Group token<input name="token" required maxLength={100} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Paste the token given to you" className={`${inputClass} font-mono`} /></label> : null}
-      <label className="block text-sm font-semibold">Email address<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@gmail.com" className={inputClass} /></label>
+      <label className="block text-sm font-semibold">Email address<input name="email" type="email" defaultValue={mode === "signin" ? confirmedEmail : ""} autoComplete="email" required maxLength={254} placeholder="you@gmail.com" className={inputClass} /></label>
       {mode === "activate" ? <p className="!mt-2 text-xs leading-6 text-stone-600">If De Jadon Group has already recorded your email, use that same address.</p> : null}
-      <AuthPasswordField label="Password" required minLength={mode === "activate" ? 10 : undefined} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "activate" ? "new-password" : "current-password"} placeholder={mode === "activate" ? "At least 10 characters" : "Your password"} />
+      <AuthPasswordField label="Password" name="password" required autoFocus={mode === "signin" && !!confirmedEmail} minLength={mode === "activate" ? 10 : undefined} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "activate" ? "new-password" : "current-password"} placeholder={mode === "activate" ? "At least 10 characters" : "Your password"} />
       {mode === "activate" ? <AuthPasswordField label="Confirm password" required minLength={10} maxLength={128} value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" /> : null}
       {error ? <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">{error}</p> : null}
       <button type="submit" disabled={busy} className={authButtonClass}>{busy ? "Please wait…" : mode === "activate" ? "Activate account" : "Sign in"}</button>

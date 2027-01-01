@@ -8,7 +8,7 @@ The current website presents the group's active public business areas:
 
 - **Agriculture**: crop farming, livestock and agricultural products.
 - **Agro-Real Estate**: agricultural land sales, agricultural consultancy/advice and farm development.
-- **Partner Program**: a referral-based program where partners can introduce prospective customers and earn a 10% commission when a referred prospect becomes a paying client.
+- **Partnership Program**: a referral-based program where partners can introduce prospective customers and earn a 10% commission when a referred prospect becomes a paying client.
 
 ## Agriculture
 
@@ -39,13 +39,13 @@ Current services:
 
 The supplied customer process covers inspection, subscription, payment, allocation and transfer documentation.
 
-## Partner Program
+## Partnership Program
 
 The current confirmed referral rule is:
 
 > Partners receive a 10% commission when a referred prospect becomes a paying client.
 
-Partner tiers, fees, benefits and promo codes are configured by the Super Admin at `/admin/partners` (tiers may also be managed by authorized Partner Programme staff). No example tier prices or benefits are seeded into the live programme.
+Partner tiers, fees, benefits and promo codes are configured by the Super Admin at `/admin/partners` (tiers may also be managed by authorized Partnership Program staff). No example tier prices or benefits are seeded into the live programme.
 
 Partner marketing resources are published by authorized content staff in Admin → Media & Content. A resource can be limited to named current tiers; leaving the tier list empty makes it available to every registered partner tier. Private uploads are served only after the partner session and current membership are checked. See the [partner-resource decision](decisions/0003-partner-resource-access.md) for the compatibility and privacy rules.
 
@@ -61,7 +61,7 @@ Partner marketing resources are published by authorized content staff in Admin �
 
 ## Website Content
 
-The website content is based on the information supplied by De Jadon Group during the content collection process. Items that have not been formally supplied, including additional product catalogue details, product photography, business-section videos, social links and expanded Partner Program terms, are intentionally not fabricated.
+The website content is based on the information supplied by De Jadon Group during the content collection process. Items that have not been formally supplied, including additional product catalogue details, product photography, business-section videos, social links and expanded Partnership Program terms, are intentionally not fabricated.
 
 ## Project
 
@@ -79,7 +79,16 @@ The application stores products and uploaded photos on the server in `.data/` by
 
 Admin APIs require persisted, revocable HTTP-only sessions, explicit permissions and resource scopes. See [administrative architecture](admin/architecture.md) and the [deployment runbook](admin/operations.md) for current staff provisioning and department boundaries.
 
-## Agro-Real Estate client accounts
+## Free client signup
+
+1. Choose **Client → Sign up** at `/login?role=client&mode=signup`. Enter a name, email address and phone number. Choose and confirm a password of 10–128 characters.
+2. Request the six-digit email code. Enter it within ten minutes, then select **Verify email**.
+3. Sign in with the confirmed email and password. The code creates no session. The free dashboard includes a client ID, profile and support. No payment or activation token is required for a new account.
+4. For service access, staff search for that ID in **Clients**, check the client’s identity, save verification and assign the appropriate services. The client keeps the same account and password.
+
+## Staff-prepared client records
+
+If an email is already on file, signup preserves that record. Registered clients sign in. Clients with an existing record awaiting activation use the one-time token from staff.
 
 When staff first save a new client, the server assigns a unique Client ID in the original dashboard format `DJ-C-` followed by 12 uppercase hexadecimal characters. The client dashboard and profile display it. Staff can search by ID in **Clients** and enter it in **Cash collections**. Each client keeps one ID across services and activation. Existing IDs remain valid. The activation token and each savings account reference are separate.
 
@@ -90,11 +99,11 @@ When staff first save a new client, the server assigns a unique Client ID in the
 
 `/dashboard/client` shows only the signed-in client's property and map location, investment plan/progress, processes, Actual Date and label, balance, and withdrawal requests filtered by Pending, Processing or Successful. `/dashboard/client/profile` lets clients update their phone, email, and password; changing email or password requires the current password. Verified names and property/financial records are maintained by the administrator. Withdrawal records track requests; the dashboard does not send payments or calculate balances automatically. Admin updates appear on the client's next page load.
 
-Client accounts and records are stored in `clients.json` in the same persistent `DEJADON_DATA_DIR`. Include this sensitive file in restricted backups. Passwords use salted scrypt hashes; activation tokens and opaque session tokens are stored as hashes. Sessions use HTTP-only, SameSite cookies, are secure in production, and expire after eight hours. Password changes revoke previous sessions; sign-out revokes the current session. Removing verification revokes pending tokens and signs out that client. Authentication/profile writes verify their origin and limit attempts; deployments should also apply rate limits at their trusted reverse proxy. Run one application instance with a persistent writable disk, as with the marketplace.
+Production uses PostgreSQL for client accounts and records. File-based development stores them in `clients.json` under `DEJADON_DATA_DIR`. Passwords use salted scrypt hashes; activation tokens and opaque session tokens are stored as hashes. Sessions use HTTP-only, SameSite cookies, are secure in production, and expire after eight hours. Password changes revoke previous sessions; sign-out revokes the current session. Removing verification revokes pending tokens and signs out that client. Authentication/profile writes verify their origin and limit attempts; deployments should also apply rate limits at their trusted reverse proxy. File-based deployments require a single instance and persistent storage.
 
 Earlier browser-local client preview accounts cannot access these records and must be activated using an administrator-issued token. Partner accounts use the separate verified registration flow below. Run `npm run build` followed by `npm run test:clients` to check the account workflow with isolated temporary records.
 
-## Partner Programme registration and administration
+## Partnership Program registration and administration
 
 Partner accounts now live on the server. Earlier browser preview accounts do not grant membership and must register and verify their email. Client and partner sessions remain independent so users can switch portals without signing out of the other account.
 
@@ -107,7 +116,7 @@ The dashboard shows the current tier, protected member benefit content, registra
 
 The Super Admin can create/edit tiers, order them, set NGN fees, publish/hide registration options and configure public benefit summaries plus protected member content. Hiding a tier stops new checkouts but preserves existing members. Purchased benefits are frozen at checkout; later tier edits apply to future purchases. Legacy entitlements are frozen at migration using the configuration then available. Higher tier order determines upgrade eligibility. Tier prices and benefits require no code changes. Configure prices and partial discounts to keep positive charges at or above [Paystack's NGN transaction minimum](https://paystack.com/docs/api/#supported-currency); a zero-fee transaction needs no gateway charge.
 
-Promo modification is restricted to the Super Admin. Authorized Partner Programme staff can manage tiers and assigned members; promo reads require a separate explicit permission. Codes support percentage or fixed NGN discounts, eligible tiers, activation, validity dates, total/per-partner usage limits and an optional verified-email allowlist. Promos apply to initial registration only. Usage reservations and tier grants share one atomic server transaction so concurrent checkouts cannot reserve the last use twice. Checkout amounts and terms are saved for up to 30 minutes (or the promo's earlier expiry); changing or disabling a promo affects new quotes. Confirmed uses cannot be reset by renaming a code. Cancelled, underpaid, mismatched or late successful checkouts do not grant membership and queue a full refund.
+Promo modification is restricted to the Super Admin. Authorized Partnership Program staff can manage tiers and assigned members; promo reads require a separate explicit permission. Codes support percentage or fixed NGN discounts, eligible tiers, activation, validity dates, total/per-partner usage limits and an optional verified-email allowlist. Promos apply to initial registration only. Usage reservations and tier grants share one atomic server transaction so concurrent checkouts cannot reserve the last use twice. Checkout amounts and terms are saved for up to 30 minutes (or the promo's earlier expiry); changing or disabling a promo affects new quotes. Confirmed uses cannot be reset by renaming a code. Cancelled, underpaid, mismatched or late successful checkouts do not grant membership and queue a full refund.
 
 When a promo covers the full registration fee, checkout instead requires explicit acknowledgement and payment of **₦100 as a refundable eligibility fee**. On server-confirmed success, the backend records the refund job and immediately requests the full ₦100 refund. Membership remains valid after this expected refund. Paystack/banks determine actual credit timing, which is displayed separately; the site does not claim an instant bank credit. Refund events and reconciliation update Pending/Processing/Processed/Failed/Needs Attention statuses. An ambiguous network response is reconciled against existing Paystack refunds before retrying, preventing duplicate refund requests. The Super Admin can reconcile/retry a failed or ambiguous refund; refunds requiring bank details must be completed in Paystack and checked again here.
 
@@ -139,7 +148,7 @@ Newsletter signups are stored with consent timestamps and deduplicated by email 
 
 ## Shared client services: FlexiSave and Food Package Savings
 
-The existing token-activated account and `/dashboard/client` now cover assigned services. Overview summarizes available access, enrollment/account status, current plan, confirmed contributions, due/overdue schedule, pending confirmation and client actions. Existing Agro property/location, investment, processes, labeled actual date, recorded balance and withdrawal history remain visible when assigned, including their existing overview anchors. Profile and sign-out use the same account.
+Clients use their existing account at `/dashboard/client` to access assigned services. Overview summarizes available access, enrollment/account status, current plan, confirmed contributions, due/overdue schedule, pending confirmation and client actions. Existing Agro property/location, investment, processes, labeled actual date, recorded balance and withdrawal history remain visible when assigned, including their existing overview anchors. Profile and sign-out use the same account.
 
 Private service pages are `/dashboard/client/agro-real-estate`, `/dashboard/client/flexisave` and `/dashboard/client/food-package-savings`. Staff assign access under Clients → Assigned services. Refreshing the dashboard exposes the new section without another token, password reset or account. Suspended/deactivated services have no private route/API access. Assignment alone does not activate a financial plan.
 

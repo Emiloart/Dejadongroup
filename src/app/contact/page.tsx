@@ -31,7 +31,7 @@ export default function ContactPage() {
             </>
           }
         >
-          <p>Get in touch with De Jadon Group for enquiries about Agriculture, Agro-Real Estate, Flexisave, the Partner Program, or general company information.</p>
+          <p>Get in touch with De Jadon Group for enquiries about Agriculture, Agro-Real Estate, Flexisave, the Partnership Program, or general company information.</p>
         </PageHero>
       </PageSection>
       <PageSection tinted>
@@ -82,7 +82,7 @@ export default function ContactPage() {
         { question: "How can I contact De Jadon Group?", answer: `Send a message using the form above, call 08070458759 or email ${emailAddress}.` },
         { question: "Where is your office?", answer: companyContact.office },
         { question: "What are your working hours?", answer: companyContact.workingHours },
-        { question: "What can I enquire about?", answer: "Our team handles enquiries about Agriculture, Agro-Real Estate, Flexisave, the Partner Programme and general company information." }
+        { question: "What can I enquire about?", answer: "Our team handles enquiries about Agriculture, Agro-Real Estate, Flexisave, the Partnership Program and general company information." }
       ]} />
     </SiteLayout>
   );

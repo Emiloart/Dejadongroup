@@ -11,21 +11,21 @@ import { getPublicPartnerTiers } from "@/lib/partner-store";
 import { showPartnerAccess } from "@/lib/launch";
 import { partnerMoney } from "@/lib/partner-types";
 
-export const metadata = publicPageMetadata("/partner-program", "Partner Programme", "Explore De Jadon Group’s Partner Programme, available tiers, registration process and referral opportunities.");
+export const metadata = publicPageMetadata("/partnership-program", "Partnership Program", "Explore De Jadon Group’s Partnership Program, available tiers, registration process and referral opportunities.");
 
 export const dynamic = "force-dynamic";
-export default async function PartnerProgramPage({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ ref?: string }> }) {
+export default async function PartnershipProgramPage({ searchParams: searchParamsPromise }: { searchParams?: Promise<{ ref?: string }> }) {
   const searchParams = await searchParamsPromise;
   const tiers = await withPartnerData(() => getPublicPartnerTiers());
   const register = `/login?role=partner&mode=signup${searchParams?.ref ? `&ref=${encodeURIComponent(searchParams.ref.slice(0, 40))}` : ""}`;
   return (
     <SiteLayout>
-      <PageHero image={heroMedia.partner} title="Partner Programme" eyebrow="De Jadon Group" actions={!showPartnerAccess ? <ButtonLink href="/contact">Ask about partnerships</ButtonLink> : <ButtonLink href={register}>Become a partner</ButtonLink>}>
+      <PageHero image={heroMedia.partner} title="Partnership Program" eyebrow="De Jadon Group" actions={!showPartnerAccess ? <ButtonLink href="/contact">Ask about partnerships</ButtonLink> : <ButtonLink href={register}>Become a partner</ButtonLink>}>
           <p>Introduce De Jadon Group to a prospective customer. When that person becomes a paying client, the partner receives a 10% commission from the company.</p>
       </PageHero>
       <PageSection tinted>
         <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-          <SectionHeader title="How referrals work" eyebrow="Partner Programme" />
+          <SectionHeader title="How referrals work" eyebrow="Partnership Program" />
           <div>
             <ol className="space-y-1">
               <li className="flex gap-5 py-5 text-stone-600"><span className="font-semibold text-orangeAction">01</span>Introduce De Jadon Group to a prospective client.</li>

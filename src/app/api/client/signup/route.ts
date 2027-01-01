@@ -4,10 +4,8 @@ import { checkClientAuthRequest, readClientBody } from "@/lib/client-auth";
 import { checkAttempt, type AttemptEntry } from "@/lib/attempt-limiter";
 import { ContentError, contentApiError } from "@/lib/content-api";
 import { sendSignupCode } from "@/lib/partner-services";
-import { emailField, textField } from "@/lib/partner-validation";
-import { getAdminClients, saveClientRecord } from "@/lib/client-store";
-import { storageTransaction } from "@/lib/site-storage";
-import { appendAudit } from "@/lib/admin-audit";
+import { emailField, passwordField, textField } from "@/lib/partner-validation";
+import { registerClient } from "@/lib/client-store";
 
 export const runtime = "nodejs";
 const attempts = new Map<string, AttemptEntry>();
@@ -49,14 +47,11 @@ export async function POST(request: Request) {
       throw new ContentError("Too many attempts. Try again in ten minutes.", 429);
     if (!/^\d{6}$/.test(code) || !timingSafeEqual(sign(proof[1], Number(proof[2]), code), Buffer.from(proof[3], "hex")))
       throw new ContentError("Check your verification code and try again.");
-    return await storageTransaction(async () => {
-      // Never link an existing account, issue a session or grant a service here.
-      const existing = (await getAdminClients()).find(item => item.email === email);
-      if (existing) return json({ status: existing.activatedAt ? "registered" : "pending" });
-      const record = await saveClientRecord({ email, fullName, phone, verified: false });
-      await appendAudit({ actorId: "system:client-signup", action: "client.registration.requested",
-        resource: "client", resourceId: record.id });
-      return json({ status: "pending" });
-    });
+    const password = passwordField(input.password);
+    if (!(await checkAttempt("client:signup:used", attempts, "used:" + proof[1], 1, lifetime)).allowed)
+      throw new ContentError("This code has already been used. Sign in or request a new code.", 409);
+    const result = await registerClient({ email, fullName, phone, password });
+    // Email verification completes registration. Only password sign-in opens the new account.
+    return NextResponse.json(result, { status: result.status === "created" ? 201 : 200, headers: { "Cache-Control": "no-store" } });
   } catch (error) { return contentApiError(error); }
 }

@@ -15,7 +15,7 @@ type Context = { params: Promise<{ service: string }> };
 const json = (data: unknown) => NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
 async function access(service: string) {
   const client = await getCurrentClient(); if (!client) throw new AdminError("Sign in to your client account.", 401);
-  if (service !== "flexisave" && service !== "food_package_savings") throw new AdminError("Service not found.", 404);
+  if (!client.verified || service !== "flexisave" && service !== "food_package_savings") throw new AdminError("Service not found.", 404);
   await requireClientService(client.id, service); return { client, service: service as SavingsService };
 }
 export async function GET(_request: Request, { params: paramsPromise }: Context) {

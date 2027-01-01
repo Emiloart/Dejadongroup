@@ -48,11 +48,11 @@ export default async function HomePage() {
       <section aria-labelledby="partner-promo-heading" className="hero-layout">
         <HeroBackground image={heroMedia.partner} />
         <div className="hero-copy">
-          <p className="hero-eyebrow text-xs font-semibold uppercase tracking-[0.16em]">Partner Programme</p>
+          <p className="hero-eyebrow text-xs font-semibold uppercase tracking-[0.16em]">Partnership Program</p>
           <h2 id="partner-promo-heading" className="mt-4 section-heading">Grow with us.</h2>
-          <p className="mt-5 max-w-xl text-base leading-8 sm:text-lg">The Partner Programme allows individuals to introduce De Jadon Group to prospective customers and earn a 10% commission when a referred prospect becomes a paying client.</p>
+          <p className="mt-5 max-w-xl text-base leading-8 sm:text-lg">The Partnership Program allows individuals to introduce De Jadon Group to prospective customers and earn a 10% commission when a referred prospect becomes a paying client.</p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <ButtonLink href="/partner-program">Explore the programme</ButtonLink>
+            <ButtonLink href="/partnership-program">Explore the program</ButtonLink>
             {showPartnerAccess && <ButtonLink href="/login?role=partner" variant="inverse">Partner login</ButtonLink>}
           </div>
         </div>

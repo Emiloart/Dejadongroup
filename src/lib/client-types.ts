@@ -19,7 +19,8 @@ export type ClientWithdrawal = {
 
 export type ClientDetails = {
   id: string;
-  accessStatus?: "active" | "suspended" | "revoked";
+  // Only email-confirmed self-signups start with basic access. Staff control verified services.
+  accessStatus?: "basic" | "active" | "suspended" | "revoked";
   fullName: string;
   email: string;
   phone: string;

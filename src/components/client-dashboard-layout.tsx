@@ -9,7 +9,7 @@ const sections = [{ id: "property", label: "Property" }, { id: "investment-plan"
 
 export async function ClientDashboardLayout({ page, children }: { page: string; children: ReactNode }) {
   const client = await getCurrentClient();
-  const assignments = client ? (await serviceAssignments(client.id)).filter((item) => item.status === "enabled") : [];
+  const assignments = client?.verified ? (await serviceAssignments(client.id)).filter((item) => item.status === "enabled") : [];
   const navigation = [{ href: "/dashboard/client", label: "Overview", page: "overview" }, ...assignments.map((item) => ({ href: `/dashboard/client/${servicePaths[item.service]}`, label: serviceLabels[item.service], page: item.service })), { href: "/dashboard/client/support", label: "Support", page: "support" }, { href: "/dashboard/client/profile", label: "Profile", page: "profile" }];
   const showProperty = assignments.some((item) => item.service === "agro_real_estate");
   return (

@@ -81,52 +81,109 @@ test("Public partner build isolates accounts and reconciles the Basic checkout",
   assert.equal((await h.request("/dashboard/partner/profile", {cookie})).status, 200);
 });
 
-test("Client signup verifies the application and keeps activation under staff control", { timeout: 120000 }, async t => {
+test("Free client signup requires email OTP, then password sign-in and separate service approval", { timeout: 120000 }, async t => {
+  const db = await isolated();
+  let h;
+  const app = new pg.Client({ connectionString: db.url });
+  t.after(async () => { await h?.close(); await app.end(); await db.close(); });
+  await app.connect();
+  h = await support.startPartnerHarness({ databaseUrl: db.url });
+  const owner = await h.adminSession();
+  const list = async () => (await h.json(await h.request("/api/admin/clients", { cookie: owner }))).clients;
+  const signup = async body => {
+    const response = await h.request("/api/client/signup", { method: "POST", body });
+    assert.equal(response.headers.has("set-cookie"), false);
+    return response;
+  };
+  const call = async (route, body, cookie, status = 200, method = body ? "POST" : "GET") =>
+    h.json(await h.request(route, { method, body, cookie }), status);
+  const data = { fullName: "Signup Test", email: "new-client@example.test", phone: "08010000000" };
+  const credentials = { email: data.email, password: randomUUID() };
+  const { challenge } = await h.json(await signup({ ...data, action: "send" }));
+  assert.equal((await list()).length, 0);
+  await call("/api/client/session", credentials, undefined, 401);
+  const code = h.inbox.get(data.email);
+  assert.match(code, /^\d{6}$/);
+  const verify = { ...data, ...credentials, action: "verify", challenge, code, verified: true, balance: 9999,
+    accessStatus: "active", propertyName: "Untrusted input", services: ["flexisave"] };
+  await h.json(await signup({ ...verify, email: "other@example.test" }), 400);
+  await h.json(await signup({ ...verify, code: "000000" }), 400);
+  await h.json(await signup({ ...verify, password: "short" }), 400);
+  assert.equal((await list()).length, 0);
+  const results = await Promise.all([signup(verify), signup(verify)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+  assert.deepEqual(await results.find(r => r.status === 201).json(), { status: "created" });
+  assert.equal((await app.query("SELECT 1 FROM client_sessions")).rowCount, 0);
+  assert.equal((await app.query("SELECT 1 FROM services")).rowCount, 0);
+  assert.equal((await app.query("SELECT 1 FROM audit_events WHERE action='client.registration.completed'")).rowCount, 1);
+  assert.equal(h.transactions.size, 0);
+  await call("/api/client/session", undefined, undefined, 401);
+  assert.equal((await h.request("/dashboard/client")).status, 307);
+  const registered = await list();
+  assert.equal(registered.length, 1);
+  const [client] = registered;
+  assert.equal(client.verified, false);
+  assert.equal(client.accessStatus, "basic");
+  assert.equal(client.propertyName, "");
+  assert.equal(client.balance, null);
+  const duplicate = { ...data, fullName: "Changed name", action: "send" };
+  const retry = await h.json(await signup(duplicate));
+  const replacement = randomUUID();
+  const repeated = await h.json(await signup({ ...duplicate, password: replacement, action: "verify",
+    challenge: retry.challenge, code: h.inbox.get(data.email) }));
+  assert.equal(repeated.status, "registered");
+  assert.equal((await list())[0].fullName, data.fullName);
+  await call("/api/client/session", { ...credentials, password: replacement }, undefined, 401);
+  const login = await h.request("/api/client/session", { method: "POST", body: credentials });
+  assert.equal((await h.json(login)).client.id, client.id);
+  const user = h.cookie(login);
+  assert.equal((await h.request("/dashboard/client", { cookie: user })).status, 200);
+  assert.equal((await h.request("/dashboard/client/support", { cookie: user })).status, 200);
+  assert.deepEqual((await call("/api/client/services", undefined, user)).assignments, []);
+  await call("/api/client/services/flexisave", undefined, user, 404);
+  await call("/api/client/services/food_package_savings", { action: "add-package" }, user, 409);
+  await call("/api/client/profile", { email: "unverified@example.test", currentPassword: credentials.password }, user, 400, "PUT");
+  const path = "/api/admin/clients/" + client.id;
+  const service = { service: "agro_real_estate", status: "enabled", reason: "Approved client service" };
+  await call(path + "/services", service, owner, 409);
+  const record = { ...data, propertyName: "Assigned property" };
+  await call(path, record, owner, 200, "PUT");
+  assert.equal((await call("/api/client/session", undefined, user)).client.propertyName, "");
+  await call(path, { ...record, verified: true }, owner, 200, "PUT");
+  assert.equal((await call("/api/client/session", undefined, user)).client.propertyName, "");
+  await call(path + "/services", service, owner);
+  assert.equal((await call("/api/client/session", undefined, user)).client.propertyName, record.propertyName);
+  await call(path, { ...record, verified: false }, owner, 200, "PUT");
+  await call("/api/client/session", undefined, user, 401);
+  await call("/api/client/session", credentials, undefined, 401);
+  assert.equal((await list()).length, 1);
+});
+
+test("Email confirmation cannot claim an admin-prepared record or replace its activation token", { timeout: 120000 }, async t => {
   const db = await isolated();
   let h;
   t.after(async () => { await h?.close(); await db.close(); });
   h = await support.startPartnerHarness({ databaseUrl: db.url });
   const owner = await h.adminSession();
-  const list = async () => (await h.json(await h.request("/api/admin/clients", { cookie: owner }))).clients;
-  const submit = async (body, status = 200) => {
-    const response = await h.request("/api/client/signup", { method: "POST", body });
-    assert.equal(response.headers.has("set-cookie"), false);
-    return h.json(response, status);
-  };
-  const data = { fullName: "Signup Test", email: "new-client@example.test", phone: "08010000000" };
-  const { challenge } = await submit({ ...data, action: "send" });
-  assert.equal((await list()).length, 0);
-  const code = h.inbox.get(data.email);
-  assert.match(code, /^\d{6}$/);
-  const verify = { ...data, action: "verify", challenge, code, verified: true, balance: 9999 };
-  await submit({ ...verify, email: "other@example.test" }, 400);
-  await submit({ ...verify, code: "000000" }, 400);
-  assert.equal((await list()).length, 0);
-  const results = await Promise.all([submit(verify), submit(verify)]);
-  assert.ok(results.every(r => r.status === "pending"));
-  const registered = await list();
-  assert.equal(registered.length, 1);
-  const [client] = registered;
-  assert.equal(client.verified, false);
-  assert.equal(client.activatedAt, null);
-  assert.equal(client.tokenStatus, "not-issued");
-  assert.equal(client.balance, null);
-  const duplicate = { ...data, fullName: "Changed name", action: "send" };
-  const retry = await submit(duplicate);
-  await submit({ ...duplicate, action: "verify", challenge: retry.challenge, code: h.inbox.get(data.email) });
-  assert.equal((await list())[0].fullName, data.fullName);
   const post = async (route, body, cookie, status = 200) =>
-    h.json(await h.request(route, {method: "POST", body, cookie}), status);
-  const path = "/api/admin/clients/" + client.id;
-  await post(path + "/token", { action: "issue" }, owner, 400);
-  await h.json(await h.request(path, { method: "PUT", cookie: owner, body: { ...data, verified: true } }));
-  const { token } = await post(path + "/token", { action: "issue" }, owner);
+    h.json(await h.request(route, { method: "POST", body, cookie }), status);
+  const data = { fullName: "Activation Test", email: "reserved@example.test", phone: "08010000000" };
+  const { client } = await post("/api/admin/clients", { ...data, verified: true, propertyName: "Private property" }, owner, 201);
+  const path = "/api/admin/clients/" + client.id + "/token";
+  const { token } = await post(path, { action: "issue" }, owner);
+  const { challenge } = await post("/api/client/signup", { ...data, action: "send" });
+  const password = randomUUID();
+  const duplicate = await h.request("/api/client/signup", { method: "POST", body: {
+    ...data, action: "verify", challenge, code: h.inbox.get(data.email), password } });
+  assert.equal(duplicate.headers.has("set-cookie"), false);
+  assert.deepEqual(await h.json(duplicate), { status: "pending" });
+  await post("/api/client/session", { email: data.email, password }, undefined, 401);
   const activation = { token, email: data.email, password: randomUUID() };
+  await post("/api/client/register", { ...activation, email: "another@example.test" }, undefined, 400);
   const activated = await post("/api/client/register", activation, undefined, 201);
   assert.equal(activated.client.id, client.id);
+  assert.equal(activated.client.propertyName, "Private property");
   await post("/api/client/register", activation, undefined, 400);
-  assert.equal((await submit(verify)).status, "registered");
-  assert.equal((await list()).length, 1);
 });
 
 test(

@@ -14,7 +14,7 @@ Confirmed payments expose stable financial line-item IDs for registration/upgrad
 
 ## Partner rules
 
-Registration requires verified email, all required personal details and confirmed payment/free checkout. Promos apply only to initial registration and validate tier, status, dates, discount, email eligibility and usage/reservations. Only Super Admin changes promo configuration; Partner Programme admins cannot obtain that write permission through additional grants.
+Registration requires verified email, all required personal details and confirmed payment/free checkout. Promos apply only to initial registration and validate tier, status, dates, discount, email eligibility and usage/reservations. Only Super Admin changes promo configuration; Partnership Program admins cannot obtain that write permission through additional grants.
 
 A full registration-fee discount requires explicit acknowledgment of the refundable ₦100 fee. Confirmation persists the refund job and immediately requests its refund, as already established by the owner. Bank settlement timing remains Paystack/bank-controlled. Refund settlement does not remove membership from an otherwise valid verification-fee registration.
 

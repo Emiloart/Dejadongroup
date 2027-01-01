@@ -56,7 +56,7 @@ This is a product and release requirement, not a statement that the current admi
 | Customer Support | `/admin/support` | `/api/admin/support[/:ticketId]`; checks support permissions and independent client/partner scopes |
 | Media & Content | `/admin/content`, `/admin/news`, `/admin/newsletter` | `/api/admin/governance/content`, `/upload`, `/media`; existing news/newsletter APIs |
 | Sales & Marketplace | `/admin/products` | Existing `/api/admin/products[/:slug]` with permission/publishing checks |
-| Partner Programme | `/admin/partners` | `/api/admin/partner-programme/{overview,tiers,members,promos,payments}` |
+| Partnership Program | `/admin/partners` | `/api/admin/partner-programme/{overview,tiers,members,promos,payments}` |
 | Client & Agro-Real Estate | `/admin/clients`, `/admin/client-records` | Existing client/token APIs; `/api/admin/governance/client-records`, scoped uploads |
 | Finance & Payments | `/admin/finance` | `/api/admin/governance/finance` reads, exports, approval actions and reconciliation |
 | Super Admin | `/admin/users`, `/admin/audit`, `/admin/settings` | `/api/admin/governance/{users,audit,settings}` |
@@ -87,11 +87,15 @@ Dashboard customer support is account-bound across two ownership domains: client
 
 ## Shared client services and savings
 
-The existing `clients.json` identity, scrypt passwords, hashed activation tokens and hashed sessions remain authoritative. There is no second customer authentication system. `/dashboard/client` is the shared overview; `/dashboard/client/agro-real-estate`, `/dashboard/client/flexisave`, `/dashboard/client/food-package-savings` and the existing `/dashboard/client/profile` use the same server layout and session. Navigation reads current server assignments. Unassigned/suspended services return 404 on private routes and APIs. Identity/profile responses redact Agro fields when that service is unavailable.
+The client repository stores client identities, scrypt password hashes, hashed activation tokens and hashed sessions in PostgreSQL or the local file store. `/dashboard/client` is the shared overview; `/dashboard/client/agro-real-estate`, `/dashboard/client/flexisave`, `/dashboard/client/food-package-savings` and the existing `/dashboard/client/profile` use the same server layout and session. Navigation reads current server assignments. Unassigned/suspended services return 404 on private routes and APIs. Identity/profile responses redact Agro fields when that service is unavailable.
 
 `client-services.ts` owns stable assignments (`id`, `clientId`, recognized service, enabled/suspended/inactive status, timestamps, responsible actors, append-only transition history). Access is distinct from enrollment and account activation. An inactive assignment must be enabled before it can be suspended; duplicate statuses/unknown services/nonexistent clients fail. The existing Agro client-creation workflow still assigns initial Agro access. Additional services never issue/consume an activation token or reset sessions/passwords.
 
-Migration 3 backs up current JSON to `migration-backups/client-services-v3-*`, then atomically backfills one Agro assignment per existing client, preserving any existing assignment status. Its marker prevents later reads from re-enabling suspended services. Both the existing migration command/admin sign-in and first client service read can run it idempotently. It does not rewrite `clients.json`. New identities continue through the current verified-client/token process.
+Migration 3 backs up current JSON to `migration-backups/client-services-v3-*`, then atomically backfills one Agro assignment per existing client, preserving any existing assignment status. Its marker prevents later reads from re-enabling suspended services. Both the existing migration command/admin sign-in and first client service read can run it idempotently. It does not rewrite `clients.json`. Self-signup runs the legacy backfill before adding a new record.
+
+Free signup uses `/api/client/signup`. A rate-limited email challenge expires after ten minutes. After confirming the code, the server creates a new client with `accessStatus = basic`, `verified = false`, a password hash and no sessions or services. The existing text column supports this state without a schema change. Only a separate password sign-in opens the dashboard. A matching email on file routes the user to sign-in or staff-issued activation without replacing the record.
+
+Staff verify identity on the existing client record at `/admin/clients`. Verification changes basic access to active. Staff then assign the relevant services. Suspending or revoking access blocks sign-in, and removing staff verification cannot restore basic access. A token for a staff-prepared record is single-use and is invalidated if the recorded email changes.
 
 | Collection | Responsibility |
 | --- | --- |
@@ -131,7 +135,7 @@ The target database must retain three distinct identity domains:
 | Domain | Identity and session ownership | Entry point |
 | --- | --- | --- |
 | Client | Client profile, credentials, activation tokens and client sessions | Existing client login/dashboard |
-| Partner | Partner profile, credentials, verification challenges and partner sessions | Partner Programme login |
+| Partner | Partner profile, credentials, verification challenges and partner sessions | Partnership Program login |
 | Staff | Named staff, credentials, invitations, roles, grants/denials, scopes and staff sessions | `/admin` |
 
 Shared authentication utilities are acceptable; shared account records or interchangeable sessions are not. A client session must not authenticate a partner or staff request. A partner session must not authenticate a client or staff request. Staff accounts are provisioned by authorized administrators and have no public self-registration.
@@ -162,7 +166,7 @@ Provider calls remain outside open SQL transactions. Persist an intent or execut
 
 A verified digital savings receipt and a confirmed staff cash collection both post to the same savings ledger, but their source records remain distinguishable. Unique provider references/transaction IDs and cash receipt/idempotency keys prevent duplicate credits. Confirmed ledger entries are not edited or deleted; reversals use linked compensating entries. Cash reconciliation must separately account for cash physically held and later deposits. A staff-recorded cash receipt is not proof of bank settlement.
 
-Money remains integer kobo with an explicit currency code. Database constraints and transaction locking must protect target caps, one-open-account rules, payment replay, cash receipt uniqueness, withdrawal reservations and approval separation. The existing partner programme financial records remain a separate domain from savings ledger accounting.
+Money remains integer kobo with an explicit currency code. Database constraints and transaction locking must protect target caps, one-open-account rules, payment replay, cash receipt uniqueness, withdrawal reservations and approval separation. The existing Partnership Program financial records remain a separate domain from savings ledger accounting.
 
 ### Runtime and storage boundaries
 
