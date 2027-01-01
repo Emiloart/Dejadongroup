@@ -71,6 +71,35 @@ test("partner portal proxies only its own cookie, enforces origins and preserves
   assert.equal(upstream.mock.callCount(), 2);
 });
 
+test("full portal proxies staff access but keeps internal endpoints and object storage private", async t => {
+  const site = "https://dejadongroup.org";
+  const env = { PARTNER_PROXY_SECRET: "s".repeat(64), FULL_PORTAL: "true", R2_SERVICE_TOKEN: "r".repeat(64) };
+  const session = "dejadon-admin=" + "b".repeat(43);
+  const get = (path, headers = {}) => worker.fetch(new Request(site + path, { headers }), env);
+  const upstream = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://dejadongroup.onrender.com/api/admin/clients");
+    assert.equal(options.headers.get("Cookie"), session);
+    assert.equal(options.headers.has("Authorization"), false);
+    return Response.json({ clients: [] });
+  });
+  const response = await get("/api/admin/clients", { Cookie: "unknown=cookie; " + session });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Cache-Control"), /private/);
+  assert.equal((await get("/api/internal/partner-payments/reconcile")).status, 404);
+  const path = "/__objects/private/managed-assets/file.pdf";
+  assert.equal((await get(path, { Cookie: session })).status, 404);
+  const auth = { Authorization: "Bearer " + env.R2_SERVICE_TOKEN };
+  assert.equal((await get("/__objects/media/avatars/photo.png", auth)).status, 404);
+  env.PRIVATE_FILES = { get: async key => {
+    assert.equal(key, "managed-assets/file.pdf");
+    return { body: "restricted file" };
+  } };
+  const file = await get(path, auth);
+  assert.equal(await file.text(), "restricted file");
+  assert.match(file.headers.get("Cache-Control"), /no-store/);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
 test("reconciliation alerts on partner failures, savings errors and incomplete results", async () => {
   const script = await readFile(new URL("../deploy/reconcile.cjs", import.meta.url), "utf8");
   for (const [body, expected] of [
